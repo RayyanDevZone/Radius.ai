@@ -16,7 +16,7 @@ All login details are also in `test-accounts.txt` (git-ignored).
 | Business              | User                     | Email (login)                     | Phone (login)     | Stores                          |
 | --------------------- | ------------------------ | --------------------------------- | ----------------- | ------------------------------- |
 | Mehta Distribution Co | Ravi Mehta (owner)       | `ravi.owner@radius-test.dev`      | `+91 98000 00010` | Andheri Depot, Thane Warehouse  |
-| Mehta Distribution Co | Suresh Yadav (employee)  | `suresh.employee@radius-test.dev` | (email only)      | (sees the business's stores)    |
+| Mehta Distribution Co | Suresh Yadav (employee)  | `suresh.employee@radius-test.dev` | (email only)      | Andheri Depot only (first store) |
 | Asha Traders          | Asha Patel (owner)       | `asha.owner@radius-test.dev`   | `+91 98000 00001` | Main Depot, North Warehouse    |
 | Bharat Distributors   | Bharat Singh (owner)     | `bharat.owner@radius-test.dev` | `+91 98000 00002` | Central Godown                 |
 
@@ -70,7 +70,7 @@ for now.
 7. **New owner sign-up.** Sign up with the Chetan details above. You land on
    the dashboard for **Chetan Supplies**, and **Stores** says "No stores yet."
 8. **Employee view.** Sign in as `suresh.employee@radius-test.dev`.
-   **Stores** shows Mehta Distribution Co's two stores, the person icon shows
+   **Stores** shows only Andheri Depot (the store he works in), the person icon shows
    role **Employee**, and there are no "Add …" buttons. Suresh is an older
    email-only account, so he signs in with his email.
 9. **Drawer.** On a computer, the menu button collapses and reopens the left
@@ -116,6 +116,55 @@ for now.
       the menu, and **Stock** is read-only.
     - A new business (e.g. Chetan) sees **Get your business set up** with
       six steps; it disappears once each has at least one record.
+14. **Generate bill (employee, on a phone).** Sign in as Suresh with the
+    browser at phone width. The menu is hidden behind the ☰ button, and the
+    home page starts with a big **Generate bill** button.
+    - **Shop**: search by shop name, owner, phone (e.g. `00110`) or area.
+      Tap a shop.
+    - **Products**: tap products to add them, then use − / + or type the
+      quantity. Prices come from Products and can't be changed. The bottom
+      bar shows the total. The phone's Back button goes back one step.
+    - **Payment**: choose Cash, Online or Credit. For Cash or Online, pick
+      Full or Part (Part asks for the amount paid). Credit asks for an
+      optional amount paid now. The balance and the shop's new total due
+      update as you type. **Save bill** shows "Bill saved" with the bill #.
+    - The bill appears under **My bills**, and stock in the store goes down.
+    - **Old balance**: for a shop that owes money, the payment step shows a
+      small **+ Old balance** under the bill total. Tap it, type an amount
+      (or tap **All ₹…**), and a **New total** (bill + old balance) appears;
+      Full / Part / QR amounts and the bottom bar use it. ✕ removes it.
+      With part payment, the money goes to the old balance first, then the
+      bill. The receipt shows it as "Old balance paid".
+    - After **Save bill**, the receipt shows the business, store (address,
+      firm no.), bill no., date and time, who billed, the shop, every item
+      (qty × rate, size, HSN), the total, paid now and how, on credit,
+      previous balance and total due. If the shop still owes money and a
+      payment QR is set on Profile, the QR shows with "Scan to pay".
+    - **Share bill** opens the phone's share sheet with the receipt **image**
+      and the full bill as **text**. Pick WhatsApp: the image is sent with
+      the text as its caption. **Send on WhatsApp** opens a chat with the
+      shop's number with the text filled in, and **Download image** saves
+      `bill-<no>.png`. On a desktop browser that can't share files, Share
+      saves the image and shares (or opens WhatsApp with) the text.
+    - **Deliveries**: every row has **View bill**. It opens the same receipt
+      (with Share / WhatsApp / Download) plus status, scheduled day, vehicle
+      and notes. A pending bill says "Not delivered yet" and shows no
+      balances; a cancelled one says so. Suresh can open only bills assigned
+      to him; another store's bill id in the URL shows "Not found".
+15. **Shop ledger (owner).** As Ravi, open **Shops**. The list has a
+    **Balance** column; tap a shop name to see its account: balance due,
+    total billed and paid, then every bill (with paid / on credit and items)
+    and payment, newest first, with the running balance.
+16. **Each store has its own data.** As Ravi, pick **Andheri Depot** in the
+    side menu and add a product (e.g. "Test Atta"). Switch to **Thane
+    Warehouse**: Products, Shops, Vehicles, Employees, Stock, Payments and
+    Deliveries all show only Thane's own records, and "Test Atta" isn't
+    there. Each list says "In <store>" under the title.
+    - An employee added while Thane is picked works in Thane. Signed in, they
+      see only Thane in the store menu and only Thane's products, shops,
+      stock and bills, and their bills come out of Thane's stock.
+    - A business with no store sees "Add a store first" on these pages, with
+      no Add / Import buttons, until a store is added on **Stores**.
 
 ## Re-testing sign-up with the same details
 

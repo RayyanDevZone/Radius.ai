@@ -6,6 +6,7 @@ import { fill, formatDay } from "@/lib/format";
 import { listPayments, listShopBalances } from "@/lib/ledger-data";
 import { moneyFormatter, sumMoney } from "@/lib/money";
 import { listShops } from "@/lib/shops-data";
+import { getStoreSelection } from "@/lib/selected-store";
 import { getI18n } from "@/i18n/server";
 import { EmptyState, Icon, SectionHeader } from "../_components/section";
 import { SectionSkeleton } from "../_components/section-skeleton";
@@ -18,7 +19,14 @@ async function PaymentsContent() {
   const ctx = await getContext();
   if (ctx.role !== "owner") redirect("/dashboard");
 
-  const [{ locale, t }, balances, payments, shops] = await Promise.all([getI18n(), listShopBalances(), listPayments(), listShops()]);
+  // All store-scoped: the store picked in the side menu.
+  const [{ locale, t }, { selected }, balances, payments, shops] = await Promise.all([
+    getI18n(),
+    getStoreSelection(),
+    listShopBalances(),
+    listPayments(),
+    listShops(),
+  ]);
   const d = t.dashboard;
   const p = d.payments;
   const money = moneyFormatter(locale);
@@ -38,7 +46,7 @@ async function PaymentsContent() {
         countLabel={p}
         addLabel={p.add}
         comingSoon={d.comingSoon}
-        canAdd
+        canAdd={selected !== null}
         addAction={
           <PaymentDialog
             t={p}
@@ -48,6 +56,7 @@ async function PaymentsContent() {
           />
         }
       />
+      {selected && <p className="-mt-3 text-sm text-muted" data-testid="store-scope">{fill(d.inStore, { store: selected.name })}</p>}
 
       {/* Summary */}
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">

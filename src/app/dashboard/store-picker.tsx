@@ -4,9 +4,17 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { selectStore } from "@/lib/select-store";
 import { Icon } from "./_components/section";
+import { AddStoreDialog, useOpenAddStore } from "./stores/add-store-dialog";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { InlineLoader } from "@/components/loader";
 
 type Store = { id: string; name: string };
+
+const plus = (
+  <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
 
 const chevron = (open: boolean) => (
   <svg
@@ -27,16 +35,45 @@ const chevron = (open: boolean) => (
  * Side-menu dropdown under the business card: shows the selected store and
  * lets the user switch. The choice is saved on the server (selectStore), which
  * re-renders the page for the new store.
+ *
+ * Owners also get an "+ Add store" option (in the dropdown, or in the empty
+ * state) that opens the add-store popup right here. `addStoreT` is only passed
+ * for owners; the server action checks the role too.
  */
 export function StorePicker({
   t,
   stores,
   selectedId,
+  addStoreT,
 }: {
   t: Dictionary["dashboard"]["storePicker"];
   stores: Store[];
   selectedId: string | null;
+  addStoreT?: Dictionary["dashboard"]["stores"];
 }) {
+  if (!addStoreT) return <Picker t={t} stores={stores} selectedId={selectedId} />;
+  return (
+    <AddStoreDialog
+      t={addStoreT}
+    >
+      <Picker t={t} stores={stores} selectedId={selectedId} addLabel={addStoreT.add} />
+    </AddStoreDialog>
+  );
+}
+
+function Picker({
+  t,
+  stores,
+  selectedId,
+  addLabel,
+}: {
+  t: Dictionary["dashboard"]["storePicker"];
+  stores: Store[];
+  selectedId: string | null;
+  /** Owners only: label for the "+ Add store" option. */
+  addLabel?: string;
+}) {
+  const onAdd = useOpenAddStore();
   const [open, setOpen] = useState(false);
   // Shows the new choice immediately while the server catches up.
   const [optimisticId, setOptimisticId] = useState<string | null>(null);
@@ -77,9 +114,21 @@ export function StorePicker({
       <div className="mb-3 rounded-xl border border-dashed border-foreground/20 px-3 py-3" data-testid="store-picker-empty">
         <p className="text-xs uppercase tracking-[0.15em] text-muted">{t.label}</p>
         <p className="mt-0.5 text-sm text-muted">{t.none}</p>
-        <Link href="/dashboard/stores" className="mt-1 inline-block text-sm font-medium underline decoration-accent-strong decoration-2 underline-offset-4">
-          {t.manage}
-        </Link>
+        {onAdd ? (
+          <button
+            type="button"
+            onClick={onAdd}
+            data-testid="store-picker-add"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground px-3 text-sm font-medium text-background transition hover:-translate-y-0.5"
+          >
+            {plus}
+            {addLabel}
+          </button>
+        ) : (
+          <Link href="/dashboard/stores" className="mt-1 inline-block text-sm font-medium underline decoration-accent-strong decoration-2 underline-offset-4">
+            {t.manage}
+          </Link>
+        )}
       </div>
     );
   }
@@ -105,7 +154,7 @@ export function StorePicker({
           </span>
         </span>
         {pending ? (
-          <span aria-hidden className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground" />
+          <InlineLoader className="text-lg text-brand" />
         ) : (
           chevron(open)
         )}
@@ -139,6 +188,20 @@ export function StorePicker({
               );
             })}
           </ul>
+          {onAdd && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onAdd();
+              }}
+              data-testid="store-picker-add"
+              className="flex min-h-11 w-full items-center gap-2 border-t border-foreground/10 px-4 py-2 text-left text-sm font-medium transition hover:bg-accent/40"
+            >
+              {plus}
+              {addLabel}
+            </button>
+          )}
           <Link
             href="/dashboard/stores"
             onClick={() => setOpen(false)}

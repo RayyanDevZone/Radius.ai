@@ -39,7 +39,7 @@ async function StockContent() {
     );
   }
 
-  const rows = await listStock(selected.id);
+  const rows = await listStock();
 
   return (
     <section aria-labelledby="stock-title" className="flex flex-col gap-5">

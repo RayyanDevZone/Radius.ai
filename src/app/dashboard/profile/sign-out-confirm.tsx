@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { InlineLoader } from "@/components/loader";
 
 type Strings = Dictionary["dashboard"]["profile"];
 
@@ -85,7 +86,7 @@ export function SignOutConfirm({ t }: { t: Strings }) {
               className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-base font-medium text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-wait disabled:opacity-70"
             >
               {pending && (
-                <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                <InlineLoader className="text-lg" />
               )}
               {pending ? t.signingOut : t.confirmYes}
             </button>

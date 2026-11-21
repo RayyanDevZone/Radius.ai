@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageLoader } from "@/components/loader";
 import Link from "next/link";
 import { getContext } from "@/lib/auth-context";
 import {
@@ -63,13 +64,13 @@ async function OwnerHome({ orgId, d, locale, searchParams }: { orgId: string; d:
   const todayIso = businessToday();
 
   const [overview, today, trend, topProducts, topShops, quiet, outstanding, vehicles, employees, lowStock] = await Promise.all([
-    getOverview(orgId),
+    getOverview(orgId, storeId),
     getToday(orgId, storeId),
     getSalesTrend(orgId, storeId),
     getTopProducts(orgId, storeId),
     getTopShops(orgId, storeId),
-    getQuietShops(orgId),
-    getOutstanding(orgId),
+    getQuietShops(orgId, storeId),
+    getOutstanding(orgId, storeId),
     getVehicleActivity(orgId, storeId),
     getEmployeeActivity(orgId, storeId),
     getLowStock(orgId, storeId),
@@ -130,7 +131,11 @@ async function OwnerHome({ orgId, d, locale, searchParams }: { orgId: string; d:
 
 async function EmployeeHome({ orgId, userId, d, locale }: { orgId: string; userId: string; d: Dictionary["dashboard"]; locale: string }) {
   const m = d.home.myDay;
-  const day = await getMyDay(orgId, userId);
+  // An employee only ever sees their own store (getStoreSelection pins it).
+  const { selected } = await getStoreSelection();
+  const day = selected
+    ? await getMyDay(orgId, userId, selected.id)
+    : { open: [], deliveredToday: 0, salesToday: "0", collectedToday: "0" };
   const money = moneyFormatter(locale);
   const todayIso = businessToday();
 
@@ -148,6 +153,22 @@ async function EmployeeHome({ orgId, userId, d, locale }: { orgId: string; userI
         </h1>
         <p className="mt-1 text-sm text-muted">{m.subtitle}</p>
       </header>
+
+      {/* The one thing an employee does most: make a bill. Big and first. */}
+      <Link
+        href="/dashboard/bill"
+        data-testid="generate-bill"
+        className="group flex items-center gap-4 rounded-3xl bg-foreground p-5 text-background shadow-[0_18px_40px_-18px_rgba(31,58,43,0.85)] transition active:scale-[0.99] sm:p-6"
+      >
+        <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-accent-strong text-foreground">
+          <Icon name="receipt" className="h-9 w-9" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-2xl font-semibold sm:text-3xl">{d.bill.cta}</span>
+          <span className="text-sm text-background/75">{d.bill.ctaHint}</span>
+        </span>
+        <Icon name="arrowRight" className="h-7 w-7 shrink-0 transition-transform group-hover:translate-x-1" />
+      </Link>
 
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="my-day-tiles">
         {tiles.map((tile) => (
@@ -203,17 +224,7 @@ async function EmployeeHome({ orgId, userId, d, locale }: { orgId: string; userI
 }
 
 function HomeSkeleton() {
-  return (
-    <div aria-busy className="flex animate-pulse flex-col gap-6">
-      <div className="h-10 w-48 rounded-lg bg-foreground/10" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-28 rounded-2xl bg-foreground/5" />
-        ))}
-      </div>
-      <div className="h-72 rounded-3xl bg-foreground/5" />
-    </div>
-  );
+  return <PageLoader />;
 }
 
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {

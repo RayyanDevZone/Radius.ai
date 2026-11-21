@@ -5,6 +5,8 @@ import {
   Noto_Sans_Devanagari,
   Tiro_Devanagari_Hindi,
 } from "next/font/google";
+import { Suspense } from "react";
+import { RouteProgress } from "@/components/route-progress";
 import "./globals.css";
 
 // Headings: elegant editorial serif. Body: clean, highly legible sans.
@@ -45,7 +47,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${instrumentSerif.variable} ${inter.variable} ${tiroHindi.variable} ${notoSansDevanagari.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

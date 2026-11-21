@@ -6,6 +6,8 @@ import { organizationProfile } from "@/db/schema";
 import { authOrganization, authUser } from "@/db/auth-schema";
 import { getI18n } from "@/i18n/server";
 import { SignOutConfirm } from "./sign-out-confirm";
+import { PaymentQr } from "./payment-qr";
+import { PageLoader } from "@/components/loader";
 
 function Row({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
@@ -32,7 +34,7 @@ async function ProfileContent() {
       .limit(1),
     db.select({ name: authOrganization.name }).from(authOrganization).where(eq(authOrganization.id, ctx.orgId)).limit(1),
     db
-      .select({ phone: organizationProfile.businessPhone })
+      .select({ phone: organizationProfile.businessPhone, paymentQr: organizationProfile.paymentQr })
       .from(organizationProfile)
       .where(eq(organizationProfile.organizationId, ctx.orgId))
       .limit(1),
@@ -88,6 +90,8 @@ async function ProfileContent() {
         </dl>
       </div>
 
+      <PaymentQr qr={orgProfile?.paymentQr ?? null} canEdit={ctx.role === "owner"} t={p.paymentQr} />
+
       <div className="flex justify-center pt-2 sm:justify-start">
         <SignOutConfirm t={p} />
       </div>
@@ -96,13 +100,7 @@ async function ProfileContent() {
 }
 
 function ProfileSkeleton() {
-  return (
-    <div aria-busy className="mx-auto flex w-full max-w-2xl animate-pulse flex-col gap-6">
-      <div className="h-9 w-40 rounded-lg bg-foreground/10" />
-      <div className="h-28 rounded-2xl bg-foreground/5" />
-      <div className="h-80 rounded-2xl bg-foreground/5" />
-    </div>
-  );
+  return <PageLoader />;
 }
 
 export default function ProfilePage() {

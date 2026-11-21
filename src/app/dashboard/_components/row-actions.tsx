@@ -5,6 +5,7 @@ import { startTransition, useEffect, useId, useRef, useState, type ReactNode } f
 import { FormError } from "@/components/form-ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { DeleteResult } from "@/lib/row-action-result";
+import { InlineLoader } from "@/components/loader";
 
 type Labels = Dictionary["dashboard"]["rowActions"];
 type Manage = Dictionary["dashboard"]["products"]["manage"];
@@ -325,7 +326,7 @@ function DeleteDialog({
                 data-testid="confirm-delete"
                 className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-base font-medium text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-wait disabled:opacity-70"
               >
-                {pending && <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
+                {pending && <InlineLoader className="text-lg" />}
                 {pending ? labels.deleting : labels.confirmDelete}
               </button>
             </>

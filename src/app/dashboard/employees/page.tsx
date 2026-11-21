@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getPageContext } from "@/lib/auth-context";
 import { listEmployees } from "@/lib/employees-data";
+import { getStoreSelection } from "@/lib/selected-store";
+import { fill } from "@/lib/format";
 import { getI18n } from "@/i18n/server";
 import { EmptyState, Icon, SectionHeader } from "../_components/section";
 import { SectionSkeleton } from "../_components/section-skeleton";
@@ -10,12 +12,13 @@ import { SearchableTable } from "../_components/searchable-list";
 import { AddEmployeeDialog } from "./add-employee-dialog";
 import { EmployeeRowActions } from "./employee-row-actions";
 
-// Owner-only: the list shows employees' names and emails.
+// Owner-only: the employees of the store picked in the side menu. An employee
+// added here works in that store and only ever sees its data.
 async function EmployeesContent() {
   const ctx = await getPageContext();
   if (ctx.role !== "owner") redirect("/dashboard");
 
-  const [employees, { t }] = await Promise.all([listEmployees(), getI18n()]);
+  const [{ selected }, employees, { t }] = await Promise.all([getStoreSelection(), listEmployees(), getI18n()]);
   const d = t.dashboard;
 
   return (
@@ -28,11 +31,14 @@ async function EmployeesContent() {
         addLabel={d.employees.add}
         comingSoon={d.comingSoon}
         importAction={<ImportDialog kind="employees" label={d.importFile} t={d.importer} errors={d.employees.form.errors} />}
-        canAdd
+        canAdd={selected !== null}
         addAction={<AddEmployeeDialog t={d.employees} />}
       />
+      {selected && <p className="-mt-3 text-sm text-muted" data-testid="store-scope">{fill(d.inStore, { store: selected.name })}</p>}
 
-      {employees.length === 0 ? (
+      {!selected ? (
+        <EmptyState title={d.noStore.title} hint={d.noStore.hint} icon={<Icon name="store" className="h-7 w-7" />} />
+      ) : employees.length === 0 ? (
         <EmptyState title={d.employees.empty} hint={d.employees.emptyHint} icon={<Icon name="users" className="h-7 w-7" />} />
       ) : (
         <SearchableTable

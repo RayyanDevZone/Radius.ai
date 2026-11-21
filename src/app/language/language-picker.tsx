@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { InlineLoader } from "@/components/loader";
 import { LOCALE_COOKIE, type Locale } from "@/i18n/config";
 
 const LANGUAGES = [
@@ -23,13 +24,16 @@ export function LanguagePicker({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Locale | null>(initial);
+  const [pending, startTransition] = useTransition();
 
   function onContinue() {
     if (!selected) return;
     // Remember the choice for a year; server code can read it via cookies().
     document.cookie = `${LOCALE_COOKIE}=${selected}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-    router.push("/dashboard");
-    router.refresh(); // re-render server components with the new language
+    startTransition(() => {
+      router.push("/dashboard");
+      router.refresh(); // re-render server components with the new language
+    });
   }
 
   return (
@@ -78,17 +82,22 @@ export function LanguagePicker({
       <button
         type="button"
         onClick={onContinue}
-        disabled={!selected}
+        disabled={!selected || pending}
+        aria-busy={pending || undefined}
         style={delay(startDelay + 0.35)}
         className="animate-fade-up group inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3 text-sm font-medium text-background shadow-[0_8px_30px_-10px_rgba(31,58,43,0.5)] transition-all duration-300 enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_14px_40px_-12px_rgba(31,58,43,0.6)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
       >
         <span lang={selected ?? "en"}>{continueLabels[selected ?? "en"]}</span>
-        <span
-          aria-hidden
-          className="transition-transform duration-300 group-enabled:group-hover:translate-x-1"
-        >
-          →
-        </span>
+        {pending ? (
+          <InlineLoader className="text-base" />
+        ) : (
+          <span
+            aria-hidden
+            className="transition-transform duration-300 group-enabled:group-hover:translate-x-1"
+          >
+            →
+          </span>
+        )}
       </button>
     </div>
   );

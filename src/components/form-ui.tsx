@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { InlineLoader } from "@/components/loader";
 
 // Visual language matches the home/language pages: soft green glow, glassy
 // card, pill buttons. Inputs are 48px tall with 16px text so they're easy to
@@ -197,10 +198,7 @@ export function SubmitButton({ pending, label, pendingLabel }: { pending: boolea
     >
       {pending ? (
         <>
-          <span
-            aria-hidden
-            className="h-4 w-4 animate-spin rounded-full border-2 border-background/40 border-t-background"
-          />
+          <InlineLoader className="text-lg" />
           {pendingLabel}
         </>
       ) : (

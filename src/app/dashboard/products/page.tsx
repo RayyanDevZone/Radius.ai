@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getContext } from "@/lib/auth-context";
 import { listProducts } from "@/lib/products-data";
+import { getStoreSelection } from "@/lib/selected-store";
+import { fill } from "@/lib/format";
 import { getI18n } from "@/i18n/server";
 import { EmptyState, Icon, SectionHeader } from "../_components/section";
 import { SectionSkeleton } from "../_components/section-skeleton";
@@ -13,8 +15,8 @@ import { ProductRowActions } from "./product-row-actions";
 const trimZeros = (n: string) => n.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 
 async function ProductsContent() {
-  // Tenant and role come from the session (getContext()); listProducts() is tenant-scoped.
-  const [ctx, products, { locale, t }] = await Promise.all([getContext(), listProducts(), getI18n()]);
+  // Tenant, role and store come from the session; listProducts() is store-scoped.
+  const [ctx, { selected }, products, { locale, t }] = await Promise.all([getContext(), getStoreSelection(), listProducts(), getI18n()]);
   const d = t.dashboard;
   const p = d.products;
   const isOwner = ctx.role === "owner";
@@ -30,11 +32,14 @@ async function ProductsContent() {
         addLabel={p.add}
         comingSoon={d.comingSoon}
         importAction={<ImportDialog kind="products" label={d.importFile} t={d.importer} errors={p.form.errors} />}
-        canAdd={isOwner}
+        canAdd={isOwner && selected !== null}
         addAction={<AddProductDialog t={p} />}
       />
+      {selected && <p className="-mt-3 text-sm text-muted" data-testid="store-scope">{fill(d.inStore, { store: selected.name })}</p>}
 
-      {products.length === 0 ? (
+      {!selected ? (
+        <EmptyState title={d.noStore.title} hint={d.noStore.hint} icon={<Icon name="store" className="h-7 w-7" />} />
+      ) : products.length === 0 ? (
         <EmptyState title={p.empty} hint={p.emptyHint} icon={<Icon name="box" className="h-7 w-7" />} />
       ) : (
         <SearchableTable

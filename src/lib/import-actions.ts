@@ -3,7 +3,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { products, shops, vehicles } from "@/db/schema";
-import { AuthContextError, requireOwner } from "@/lib/auth-context";
+import { storeScopeOrError } from "@/lib/selected-store";
 import { addEmployee } from "@/lib/employee-actions";
 import {
   IMPORT_COLUMNS,
@@ -24,24 +24,20 @@ export type ImportResult =
   | { ok: true; added: number; failed: RowIssue[] }
   /** Some rows are invalid. Nothing was saved. */
   | { ok: false; error: "invalid_rows"; issues: RowIssue[] }
-  | { ok: false; error: "empty" | "too_many" | "forbidden" | "failed" };
+  | { ok: false; error: "empty" | "too_many" | "forbidden" | "no_store" | "failed" };
 
 /**
- * Bulk-adds rows from an uploaded CSV / XLSX to the current business. Owners
- * only; the tenant comes from requireOwner(), never from the input.
+ * Bulk-adds rows from an uploaded CSV / XLSX to the store picked in the side
+ * menu. Owners only; tenant and store come from the session, never the input.
  *
  * Products, shops and vehicles are all-or-nothing: if any row is invalid (or a
  * vehicle number already exists), nothing is saved, so fixing the file and
  * uploading it again never creates duplicates.
  */
 export async function importRows(kind: ImportKind, rawRows: unknown): Promise<ImportResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope };
+  const { orgId, storeId } = scope;
   if (!(IMPORT_KINDS as readonly string[]).includes(kind)) return { ok: false, error: "failed" };
 
   const rows = sanitize(kind, rawRows);
@@ -74,10 +70,10 @@ export async function importRows(kind: ImportKind, rawRows: unknown): Promise<Im
 
     await db.transaction(async (tx) => {
       for (let i = 0; i < inputs.length; i += 500) {
-        const chunk = inputs.slice(i, i + 500).map((r) => ({ ...r.input, organizationId: orgId }));
-        if (kind === "products") await tx.insert(products).values(chunk as (ProductInput & { organizationId: string })[]);
-        else if (kind === "shops") await tx.insert(shops).values(chunk as (ShopInput & { organizationId: string })[]);
-        else await tx.insert(vehicles).values(chunk as (VehicleInput & { organizationId: string })[]);
+        const chunk = inputs.slice(i, i + 500).map((r) => ({ ...r.input, organizationId: orgId, storeId }));
+        if (kind === "products") await tx.insert(products).values(chunk as (ProductInput & { organizationId: string; storeId: string })[]);
+        else if (kind === "shops") await tx.insert(shops).values(chunk as (ShopInput & { organizationId: string; storeId: string })[]);
+        else await tx.insert(vehicles).values(chunk as (VehicleInput & { organizationId: string; storeId: string })[]);
       }
     });
   } catch (err) {
@@ -96,7 +92,7 @@ async function importEmployees(rows: { row: number; raw: ImportRaw }[]): Promise
   for (const { row, raw } of rows) {
     const result = await addEmployee(raw);
     if (result.ok) added++;
-    else if (result.error === "forbidden") return { ok: false, error: "forbidden" };
+    else if (result.error === "forbidden" || result.error === "no_store") return { ok: false, error: result.error };
     else failed.push({ row, field: result.error === "phone_taken" ? "phoneTaken" : result.error === "invalid_input" ? result.field : "failed" });
   }
   return { ok: true, added, failed };

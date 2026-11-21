@@ -34,10 +34,11 @@ function subscribeToLg(onChange: () => void) {
 
 /**
  * App frame: full-width top bar (menu toggle, Radius.ai logo, account menu)
- * and a left drawer that collapses to an icon-only rail.
+ * and a left drawer.
  * - Desktop (lg+): the drawer sits beside the content and starts open; the
- *   toggle shrinks it to the rail and the content widens.
- * - Mobile: starts as the rail; opening slides the full panel over the content.
+ *   toggle shrinks it to an icon-only rail and the content widens.
+ * - Mobile: the menu lives behind the hamburger button. Nothing takes width
+ *   while it is closed; opening slides the full panel over the content.
  * Two separate flags, so nothing flickers on load.
  */
 export function DashboardShell({ lang, t, business, isOwner, storePicker, children }: Props) {
@@ -56,20 +57,32 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
     if (!mobileOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // The page behind the open menu shouldn't scroll.
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
   }, [mobileOpen]);
 
-  // Open/closed classes per breakpoint, spelled out literally for Tailwind.
-  // Using both flags (not `isOpen`) keeps the server render correct on desktop.
-  const expandedOnly = `${mobileOpen ? "block" : "hidden"} ${desktopOpen ? "lg:block" : "lg:hidden"}`;
+  // The mobile panel is only on screen while open, so these only matter for
+  // the desktop rail. Spelled out literally for Tailwind.
+  const expandedOnly = desktopOpen ? "" : "lg:hidden";
   // Labels stay readable to screen readers when the rail hides them.
-  const labelClass = `whitespace-nowrap ${mobileOpen ? "" : "sr-only"} ${desktopOpen ? "lg:not-sr-only" : "lg:sr-only"}`;
+  const labelClass = `whitespace-nowrap ${desktopOpen ? "" : "lg:sr-only"}`;
+  const railTitle = (label: string) => (isDesktop && !desktopOpen ? label : undefined);
   // px-3.5 centres the 20px icon in the 48px rail, so icons don't move when the panel opens.
   const linkClass =
-    "flex h-12 shrink-0 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition hover:bg-accent/60 aria-[current=page]:bg-foreground aria-[current=page]:text-background";
+    "flex h-12 shrink-0 items-center gap-3 rounded-xl px-3.5 text-base font-medium transition hover:bg-accent/60 lg:text-sm aria-[current=page]:bg-foreground aria-[current=page]:text-background";
+  const isCurrent = (href: string) => pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 
-  const nav: { href: string; label: string; icon: IconName; ready: boolean }[] = [
+  // Employees get a short menu built around making bills. Pages still check
+  // the role on the server; this is only what the menu offers.
+  const nav: { href: string; label: string; icon: IconName; ready: boolean }[] = isOwner
+    ? [
     { href: "/dashboard", label: t.nav.dashboard, icon: "grid", ready: true },
+    { href: "/dashboard/bill", label: t.nav.newBill, icon: "receipt", ready: true },
     { href: "/dashboard/deliveries", label: t.nav.deliveries, icon: "route", ready: true },
     // Owner-only page (business money).
     ...(isOwner ? [{ href: "/dashboard/payments", label: t.nav.payments, icon: "wallet" as const, ready: true }] : []),
@@ -81,7 +94,15 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
     ...(isOwner ? [{ href: "/dashboard/employees", label: t.nav.employees, icon: "users" as const, ready: true }] : []),
     // Stores (where stores are managed) is the last option.
     { href: "/dashboard/stores", label: t.nav.stores, icon: "store", ready: true },
-  ];
+      ]
+    : [
+        { href: "/dashboard", label: t.nav.dashboard, icon: "grid", ready: true },
+        { href: "/dashboard/bill", label: t.nav.newBill, icon: "receipt", ready: true },
+        { href: "/dashboard/deliveries", label: t.nav.myBills, icon: "route", ready: true },
+        { href: "/dashboard/shops", label: t.nav.shops, icon: "shop", ready: true },
+        { href: "/dashboard/products", label: t.nav.products, icon: "box", ready: true },
+        { href: "/dashboard/stock", label: t.nav.stock, icon: "layers", ready: true },
+      ];
 
   return (
     <div lang={lang} className="flex min-h-dvh flex-col">
@@ -135,24 +156,24 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
           />
         )}
 
-        {/* Drawer: closed, it shrinks to an icon-only rail instead of
-            disappearing. The outer <aside> reserves the rail's space (and, on
-            desktop, the open panel's space); on mobile the open panel
-            overflows it and slides over the content. */}
+        {/* Drawer. Desktop: the <aside> reserves the panel's (or the rail's)
+            width and the panel fills it. Mobile: the <aside> takes no width and
+            the panel is a fixed sheet that slides in from the left. */}
         <aside
           id="dashboard-drawer"
           aria-label={t.nav.dashboard}
           data-open={mobileOpen || undefined}
           data-desktop-open={desktopOpen || undefined}
           className={[
-            "sticky top-16 z-20 h-[calc(100dvh-4rem)] w-16 shrink-0 transition-[width] duration-300 ease-out",
+            "w-0 shrink-0 lg:sticky lg:top-16 lg:z-20 lg:h-[calc(100dvh-4rem)] lg:transition-[width] lg:duration-300 lg:ease-out",
             desktopOpen ? "lg:w-64" : "lg:w-16",
           ].join(" ")}
         >
           <div
             className={[
-              "absolute inset-y-0 left-0 flex flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-foreground/10 bg-background p-2 transition-[width] duration-300 ease-out",
-              mobileOpen ? "w-72" : "w-16",
+              "fixed bottom-0 left-0 top-16 z-30 flex w-72 max-w-[85vw] flex-col gap-1 overflow-x-hidden overflow-y-auto scrollbar-none border-r border-foreground/10 bg-background p-3 shadow-2xl transition-[transform,visibility] duration-300 ease-out",
+              mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full",
+              "lg:visible lg:absolute lg:inset-y-0 lg:top-0 lg:z-auto lg:max-w-none lg:translate-x-0 lg:p-2 lg:shadow-none lg:transition-[width]",
               desktopOpen ? "lg:w-64" : "lg:w-16",
             ].join(" ")}
           >
@@ -165,10 +186,10 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
                   <Link
                     key={item.label}
                     href={item.href}
-                    title={isOpen ? undefined : item.label}
-                    aria-current={pathname === item.href ? "page" : undefined}
+                    title={railTitle(item.label)}
+                    aria-current={isCurrent(item.href) ? "page" : undefined}
                     onClick={() => setMobileOpen(false)}
-                    className={linkClass}
+                    className={item.href === "/dashboard/bill" ? `${linkClass} text-brand` : linkClass}
                   >
                     <Icon name={item.icon} />
                     <span className={labelClass}>{item.label}</span>
@@ -176,7 +197,7 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
                 ) : (
                   <span
                     key={item.label}
-                    title={isOpen ? undefined : item.label}
+                    title={railTitle(item.label)}
                     aria-disabled="true"
                     className="flex h-12 shrink-0 cursor-not-allowed items-center gap-3 rounded-xl px-3.5 text-sm text-muted/80"
                   >
@@ -194,7 +215,7 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
             <div className="mt-auto border-t border-foreground/10 pt-2">
               <Link
                 href="/dashboard/settings"
-                title={isOpen ? undefined : t.nav.settings}
+                title={railTitle(t.nav.settings)}
                 aria-current={pathname === "/dashboard/settings" ? "page" : undefined}
                 onClick={() => setMobileOpen(false)}
                 data-testid="drawer-settings"

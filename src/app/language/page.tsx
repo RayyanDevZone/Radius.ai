@@ -3,6 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getStoredLocale } from "@/i18n/server";
 import { LanguagePicker } from "./language-picker";
+import { PageLoader } from "@/components/loader";
 
 const delay = (s: number) => ({ animationDelay: `${s}s` });
 
@@ -60,7 +61,7 @@ export default function LanguagePage() {
         aria-hidden
         className="animate-breathe pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] rounded-full bg-accent blur-3xl"
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoader />}>
         <LanguageContent />
       </Suspense>
     </main>

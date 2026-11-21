@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { getContext } from "@/lib/auth-context";
 import { businessToday } from "@/lib/deliveries";
 import { listDeliveries } from "@/lib/deliveries-data";
@@ -33,7 +34,7 @@ async function DeliveriesContent() {
     );
   }
 
-  const [deliveries, options] = await Promise.all([listDeliveries(selected.id), isOwner ? getDeliveryFormOptions() : null]);
+  const [deliveries, options] = await Promise.all([listDeliveries(), isOwner ? getDeliveryFormOptions() : null]);
   const today = businessToday();
   const money = moneyFormatter(locale);
 
@@ -71,6 +72,7 @@ async function DeliveriesContent() {
             { label: dl.columns.assigned, className: "min-w-[9rem]" },
             { label: dl.columns.total, className: "whitespace-nowrap text-right" },
             { label: dl.columns.status },
+            { label: dl.viewBill, srOnly: true, className: "w-px py-1.5 text-right" },
             { label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" },
           ]}
           rows={deliveries.map((row) => {
@@ -121,6 +123,16 @@ async function DeliveriesContent() {
                   )}
                 </span>,
                 <StatusBadge key="st" status={row.status} label={dl.statuses[row.status]} />,
+                <Link
+                  key="vb"
+                  href={`/dashboard/deliveries/${row.id}`}
+                  data-testid="view-bill"
+                  aria-label={`${dl.viewBill} #${row.number}`}
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent-strong/70 bg-white/70 px-3 text-sm font-medium transition hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-accent-strong"
+                >
+                  <Icon name="receipt" className="h-4 w-4 text-brand" />
+                  {dl.viewBill}
+                </Link>,
                 <DeliveryRowActions
                   key="ra"
                   t={dl}

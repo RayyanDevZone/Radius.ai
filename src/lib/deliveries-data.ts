@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authUser } from "@/db/auth-schema";
 import { deliveries, deliveryItems, payments, shops, vehicles } from "@/db/schema";
-import { getContext } from "@/lib/auth-context";
+import { getStoreScope } from "@/lib/selected-store";
 import type { DeliveryStatus } from "@/lib/deliveries";
 
 export type DeliveryItemRow = { productId: string | null; productName: string; unitPrice: string; quantity: number; lineTotal: string };
@@ -31,15 +31,18 @@ export type DeliveryRow = {
 export const DELIVERY_LIST_LIMIT = 300;
 
 /**
- * Deliveries of one store, newest first (open ones on top). Owners see all;
- * employees only the deliveries assigned to them. Tenant from the session.
+ * Deliveries of the current store, newest first (open ones on top). Owners
+ * see all; employees only the deliveries assigned to them. Tenant and store
+ * come from the session.
  */
-export async function listDeliveries(storeId: string): Promise<DeliveryRow[]> {
-  const { orgId, role, userId } = await getContext();
+export async function listDeliveries(): Promise<DeliveryRow[]> {
+  const scope = await getStoreScope();
+  if (!scope) return [];
+  const { orgId, role, userId, storeId } = scope;
   const collected = db
     .select({ deliveryId: payments.deliveryId, amount: sql<string>`sum(${payments.amount})`.as("amount") })
     .from(payments)
-    .where(eq(payments.organizationId, orgId))
+    .where(and(eq(payments.organizationId, orgId), eq(payments.storeId, storeId)))
     .groupBy(payments.deliveryId)
     .as("collected");
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
+import { employeeStoreIdSql } from "@/lib/stores-data";
 import { BUSINESS_TIME_ZONE, CREDIT_DAYS } from "@/lib/deliveries";
 import { sumMoney } from "@/lib/money";
 import type { SaleUnit } from "@/lib/products";
@@ -9,9 +10,9 @@ import type { SaleUnit } from "@/lib/products";
  * Numbers for the dashboard home. Every function takes the tenant id from
  * the caller, who must get it from getContext() (never from the client).
  *
- * `storeId` = one store, or null for all stores of the business. Sales and
- * deliveries follow it; shops, payments and balances belong to the business
- * as a whole, so they never do.
+ * `storeId` = one store, or null for all stores of the business (owners
+ * only). Every number follows it: products, shops, vehicles, employees,
+ * payments and balances all belong to one store.
  *
  * Days are business days in India time. Sales count on the day a delivery
  * was delivered.
@@ -35,28 +36,31 @@ async function rows<T>(query: SQL): Promise<T[]> {
 /* Overview cards + setup checklist                                   */
 /* ------------------------------------------------------------------ */
 
-export type CountKey = "shops" | "products" | "vehicles" | "employees" | "stores" | "deliveries";
+export type CountKey = "shops" | "products" | "vehicles" | "employees" | "stores" | "deliveries" | "paymentQr";
 export type Overview = Record<CountKey, { total: number; thisMonth: number }>;
 
-export async function getOverview(orgId: string): Promise<Overview> {
+export async function getOverview(orgId: string, storeId: string | null): Promise<Overview> {
   const monthStart = sql`date_trunc('month', ${TODAY})::date`;
   const count = (table: string, createdCol = "created_at", extra = sql``) => sql`
     (select json_build_object(
        'total', count(*),
        'thisMonth', count(*) filter (where ${localDate(sql.raw(createdCol))} >= ${monthStart})
      ) from ${sql.raw(table)} where organization_id = ${orgId} ${extra})`;
+  const inStore = storeId ? sql`and store_id = ${storeId}` : sql``;
+  const employeeInStore = storeId ? sql`and ${employeeStoreIdSql(orgId, sql`m."userId"`)} = ${storeId}` : sql``;
 
   const [r] = await rows<Record<CountKey, { total: number; thisMonth: number }>>(sql`
     select
-      ${count("shops")} as shops,
-      ${count("products")} as products,
-      ${count("vehicles")} as vehicles,
+      ${count("shops", "created_at", inStore)} as shops,
+      ${count("products", "created_at", inStore)} as products,
+      ${count("vehicles", "created_at", inStore)} as vehicles,
       ${count("stores")} as stores,
-      ${count("deliveries")} as deliveries,
+      ${count("deliveries", "created_at", inStore)} as deliveries,
       (select json_build_object(
          'total', count(*),
          'thisMonth', count(*) filter (where ${localDate(sql`m."createdAt"`)} >= ${monthStart})
-       ) from neon_auth.member m where m."organizationId" = ${orgId} and m.role <> 'owner') as employees
+       ) from neon_auth.member m where m."organizationId" = ${orgId} and m.role <> 'owner' ${employeeInStore}) as employees,
+      ${count("organization_profile", "updated_at", sql`and payment_qr is not null`)} as "paymentQr"
   `);
   return r;
 }
@@ -71,7 +75,7 @@ export type TodayStats = {
   /** Delivered today (whatever day they were planned for). */
   deliveredCount: number;
   salesToday: string;
-  /** Payments received today, all stores. */
+  /** Payments received today. */
   collectedToday: string;
   /** Older deliveries still not delivered. */
   overdueOpen: number;
@@ -96,7 +100,8 @@ export async function getToday(orgId: string, storeId: string | null): Promise<T
       count(*) filter (where d.status = 'delivered' and ${localDate(sql`d.delivered_at`)} = ${TODAY})::int as delivered_count,
       coalesce(sum(d.total) filter (where d.status = 'delivered' and ${localDate(sql`d.delivered_at`)} = ${TODAY}), 0)::text as sales_today,
       count(*) filter (where d.scheduled_for < ${TODAY} and d.status in ('pending', 'out_for_delivery'))::int as overdue_open,
-      (select coalesce(sum(amount), 0)::text from payments where organization_id = ${orgId} and received_on = ${TODAY}) as collected_today
+      (select coalesce(sum(p.amount), 0)::text from payments p
+        where p.organization_id = ${orgId} and p.received_on = ${TODAY} ${storeFilter(storeId, "p")}) as collected_today
     from deliveries d
     where d.organization_id = ${orgId} ${storeFilter(storeId)}
   `);
@@ -192,10 +197,10 @@ export async function getTopShops(orgId: string, storeId: string | null, limit =
   `);
 }
 
-/** Shops with no delivery (from any store) in the last QUIET_DAYS days, longest-quiet first. */
+/** Shops with no delivery in the last QUIET_DAYS days, longest-quiet first. */
 export const QUIET_DAYS = 30;
 
-export async function getQuietShops(orgId: string, limit = 5): Promise<{ count: number; shops: QuietShop[] }> {
+export async function getQuietShops(orgId: string, storeId: string | null, limit = 5): Promise<{ count: number; shops: QuietShop[] }> {
   const list = await rows<QuietShop & { total: number }>(sql`
     with last as (
       select shop_id, max(scheduled_for) as last_order_on
@@ -207,7 +212,7 @@ export async function getQuietShops(orgId: string, limit = 5): Promise<{ count: 
            count(*) over ()::int as total
       from shops s
       left join last on last.shop_id = s.id
-     where s.organization_id = ${orgId}
+     where s.organization_id = ${orgId} ${storeFilter(storeId, "s")}
        and (last.last_order_on is null or last.last_order_on < ${TODAY} - ${n(QUIET_DAYS)})
      order by last.last_order_on asc nulls last, s.firm_name
      limit ${limit}
@@ -228,7 +233,7 @@ export type Outstanding = {
   top: { shopId: string; name: string; mobile: string; balance: string; overdue: string }[];
 };
 
-export async function getOutstanding(orgId: string, limit = 5): Promise<Outstanding> {
+export async function getOutstanding(orgId: string, storeId: string | null, limit = 5): Promise<Outstanding> {
   const balances = await rows<{ shopId: string; name: string; mobile: string; balance: string; overdue: string }>(sql`
     with billed as (
       select shop_id, sum(total) as billed,
@@ -244,7 +249,7 @@ export async function getOutstanding(orgId: string, limit = 5): Promise<Outstand
            (b.billed - coalesce(p.paid, 0))::text as balance,
            greatest(coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0)::text as overdue
       from billed b
-      join shops s on s.id = b.shop_id and s.organization_id = ${orgId}
+      join shops s on s.id = b.shop_id and s.organization_id = ${orgId} ${storeFilter(storeId, "s")}
       left join paid p on p.shop_id = b.shop_id
      where b.billed - coalesce(p.paid, 0) > 0
      order by greatest(coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0) desc, b.billed - coalesce(p.paid, 0) desc
@@ -272,7 +277,7 @@ export async function getVehicleActivity(orgId: string, storeId: string | null):
            (count(*) filter (where d.status = 'delivered' and ${RECENT}))::int as "delivered30"
       from vehicles v
       left join deliveries d on d.vehicle_id = v.id and d.organization_id = ${orgId} ${storeFilter(storeId)}
-     where v.organization_id = ${orgId}
+     where v.organization_id = ${orgId} ${storeFilter(storeId, "v")}
      group by v.id, v.number, v.type
      order by 4 desc, 6 desc, v.number
   `);
@@ -296,6 +301,7 @@ export async function getEmployeeActivity(orgId: string, storeId: string | null)
         join neon_auth."user" u on u.id = m."userId"
         left join employee_profile ep on ep.user_id = m."userId" and ep.organization_id = ${orgId}
        where m."organizationId" = ${orgId} and m.role <> 'owner'
+         ${storeId ? sql`and ${employeeStoreIdSql(orgId, sql`m."userId"`)} = ${storeId}` : sql``}
     ),
     work as (
       select d.assigned_to as user_id,
@@ -307,10 +313,10 @@ export async function getEmployeeActivity(orgId: string, storeId: string | null)
        group by d.assigned_to
     ),
     cash as (
-      select received_by as user_id, sum(amount) as collected30
-        from payments
-       where organization_id = ${orgId} and received_on > ${TODAY} - ${n(TREND_DAYS)}
-       group by received_by
+      select p.received_by as user_id, sum(p.amount) as collected30
+        from payments p
+       where p.organization_id = ${orgId} and p.received_on > ${TODAY} - ${n(TREND_DAYS)} ${storeFilter(storeId, "p")}
+       group by p.received_by
     )
     select e.user_id as "userId", e.name, e.designation,
            coalesce(work.out_now, false) as "outNow",
@@ -359,8 +365,8 @@ export async function getLowStock(orgId: string, storeId: string | null, limit =
 export type MyDelivery = { id: string; number: number; status: string; scheduledFor: string; shopName: string; shopAddress: string; storeName: string; total: string };
 export type MyDay = { open: MyDelivery[]; deliveredToday: number; salesToday: string; collectedToday: string };
 
-/** Deliveries assigned to this user (any store), plus today's totals. */
-export async function getMyDay(orgId: string, userId: string): Promise<MyDay> {
+/** Deliveries assigned to this user in their store, plus today's totals there. */
+export async function getMyDay(orgId: string, userId: string, storeId: string): Promise<MyDay> {
   const [open, [stats]] = await Promise.all([
     rows<MyDelivery>(sql`
       select d.id, d.number, d.status, d.scheduled_for::text as "scheduledFor", s.firm_name as "shopName",
@@ -368,18 +374,18 @@ export async function getMyDay(orgId: string, userId: string): Promise<MyDay> {
         from deliveries d
         join shops s on s.id = d.shop_id
         join stores st on st.id = d.store_id
-       where d.organization_id = ${orgId} and d.assigned_to = ${userId}
+       where d.organization_id = ${orgId} and d.store_id = ${storeId} and d.assigned_to = ${userId}
          and d.status in ('pending', 'out_for_delivery') and d.scheduled_for <= ${TODAY}
        order by case d.status when 'out_for_delivery' then 0 else 1 end, d.scheduled_for, d.number
        limit 20
     `),
     rows<{ delivered_today: number; sales_today: string; collected_today: string }>(sql`
       select
-        (select count(*)::int from deliveries d where d.organization_id = ${orgId} and d.assigned_to = ${userId}
+        (select count(*)::int from deliveries d where d.organization_id = ${orgId} and d.store_id = ${storeId} and d.assigned_to = ${userId}
             and d.status = 'delivered' and ${localDate(sql`d.delivered_at`)} = ${TODAY}) as delivered_today,
-        (select coalesce(sum(d.total), 0)::text from deliveries d where d.organization_id = ${orgId} and d.assigned_to = ${userId}
+        (select coalesce(sum(d.total), 0)::text from deliveries d where d.organization_id = ${orgId} and d.store_id = ${storeId} and d.assigned_to = ${userId}
             and d.status = 'delivered' and ${localDate(sql`d.delivered_at`)} = ${TODAY}) as sales_today,
-        (select coalesce(sum(amount), 0)::text from payments where organization_id = ${orgId} and received_by = ${userId}
+        (select coalesce(sum(amount), 0)::text from payments where organization_id = ${orgId} and store_id = ${storeId} and received_by = ${userId}
             and received_on = ${TODAY}) as collected_today
     `),
   ]);

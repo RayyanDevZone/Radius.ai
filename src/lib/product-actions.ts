@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { products } from "@/db/schema";
-import { AuthContextError, requireOwner } from "@/lib/auth-context";
+import { storeScopeOrError } from "@/lib/selected-store";
 import { normalizeProductInput, validateProductInput, type ProductField } from "@/lib/products";
 import { isUuid, type DeleteResult } from "@/lib/row-action-result";
 
@@ -11,29 +11,27 @@ export type AddProductResult =
   | { ok: true }
   | { ok: false; error: "invalid_input"; field: ProductField }
   | { ok: false; error: "forbidden" }
+  /** The business has no store yet. */
+  | { ok: false; error: "no_store" }
   | { ok: false; error: "failed" };
 
 export type UpdateProductResult = AddProductResult | { ok: false; error: "not_found" };
 
 /**
- * Adds a product to the current business. Owners only. The tenant comes from
- * the session (requireOwner()), never from the input.
+ * Adds a product to the store picked in the side menu. Owners only. The tenant comes from
+ * the session (storeScopeOrError()), never from the input.
  */
 export async function addProduct(raw: Record<string, unknown>): Promise<AddProductResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope };
+  const { orgId, storeId } = scope;
 
   const input = normalizeProductInput(raw ?? {});
   const invalid = validateProductInput(input);
   if (invalid) return { ok: false, error: "invalid_input", field: invalid };
 
   try {
-    await db.insert(products).values({ ...input, organizationId: orgId });
+    await db.insert(products).values({ ...input, organizationId: orgId, storeId });
   } catch (err) {
     console.error("addProduct failed", err);
     return { ok: false, error: "failed" };
@@ -44,15 +42,11 @@ export async function addProduct(raw: Record<string, unknown>): Promise<AddProdu
   return { ok: true };
 }
 
-/** Updates one product of the current business. Owners only; one from another business is "not_found". */
+/** Updates one product of the current store. Owners only; one from another store or business is "not_found". */
 export async function updateProduct(id: string, raw: Record<string, unknown>): Promise<UpdateProductResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope };
+  const { orgId, storeId } = scope;
   if (!isUuid(id)) return { ok: false, error: "not_found" };
 
   const input = normalizeProductInput(raw ?? {});
@@ -63,7 +57,7 @@ export async function updateProduct(id: string, raw: Record<string, unknown>): P
     const rows = await db
       .update(products)
       .set(input)
-      .where(and(eq(products.id, id), eq(products.organizationId, orgId)))
+      .where(and(eq(products.id, id), eq(products.organizationId, orgId), eq(products.storeId, storeId)))
       .returning({ id: products.id });
     return rows.length ? { ok: true } : { ok: false, error: "not_found" };
   } catch (err) {
@@ -72,21 +66,17 @@ export async function updateProduct(id: string, raw: Record<string, unknown>): P
   }
 }
 
-/** Deletes one product of the current business. Owners only. */
+/** Deletes one product of the current store. Owners only. */
 export async function deleteProduct(id: string): Promise<DeleteResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope === "forbidden" ? "forbidden" : "not_found" };
+  const { orgId, storeId } = scope;
   if (!isUuid(id)) return { ok: false, error: "not_found" };
 
   try {
     const rows = await db
       .delete(products)
-      .where(and(eq(products.id, id), eq(products.organizationId, orgId)))
+      .where(and(eq(products.id, id), eq(products.organizationId, orgId), eq(products.storeId, storeId)))
       .returning({ id: products.id });
     return rows.length ? { ok: true } : { ok: false, error: "not_found" };
   } catch (err) {

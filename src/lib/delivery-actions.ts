@@ -4,7 +4,6 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authMember } from "@/db/auth-schema";
 import { deliveries, deliveryItems, payments, products, shops, stock, vehicles } from "@/db/schema";
-import { AuthContextError, getContext, requireOwner, type TenantContext } from "@/lib/auth-context";
 import {
   canMoveTo,
   isDeliveryStatus,
@@ -17,7 +16,8 @@ import {
 import { lineTotal, sumMoney } from "@/lib/money";
 import { isPaymentMethod, isPositiveMoney, type PaymentMethod } from "@/lib/payments";
 import { isUuid, type DeleteResult } from "@/lib/row-action-result";
-import { getStoreSelection } from "@/lib/selected-store";
+import { storeScopeOrError, type StoreScope } from "@/lib/selected-store";
+import { employeeStoreIdSql } from "@/lib/stores-data";
 
 export type SaveDeliveryResult =
   | { ok: true }
@@ -28,43 +28,50 @@ export type StatusResult =
   | { ok: true }
   | { ok: false; error: "not_found" | "forbidden" | "failed" | "bad_transition" | "invalid_payment" };
 
-async function ownerOrForbidden(): Promise<TenantContext | null> {
-  try {
-    return await requireOwner();
-  } catch (err) {
-    if (err instanceof AuthContextError) return null;
-    throw err;
-  }
-}
-
 /**
- * Checks every id in the input against the current business and returns the
- * item rows to insert (name copied from the product, total computed exactly).
+ * Checks every id in the input against the current business AND store (the
+ * shop, vehicle, employee and products must all be this store's) and returns
+ * the item rows to insert (name copied from the product, total computed exactly).
  */
 type ResolvedInput =
   | { field: DeliveryField }
   | { items: Omit<typeof deliveryItems.$inferInsert, "deliveryId">[]; total: string };
 
-async function resolveInput(orgId: string, input: DeliveryInput): Promise<ResolvedInput | null> {
+async function resolveInput({ orgId, storeId }: StoreScope, input: DeliveryInput): Promise<ResolvedInput | null> {
   const productIds = input.items.map((i) => i.productId);
   if (![input.shopId, input.vehicleId, input.assignedTo, ...productIds].every((id) => id === null || isUuid(id))) return null;
 
   const [[shop], vehicleRows, memberRows, productRows] = await Promise.all([
-    db.select({ id: shops.id }).from(shops).where(and(eq(shops.id, input.shopId), eq(shops.organizationId, orgId))).limit(1),
+    db
+      .select({ id: shops.id })
+      .from(shops)
+      .where(and(eq(shops.id, input.shopId), eq(shops.organizationId, orgId), eq(shops.storeId, storeId)))
+      .limit(1),
     input.vehicleId
-      ? db.select({ id: vehicles.id }).from(vehicles).where(and(eq(vehicles.id, input.vehicleId), eq(vehicles.organizationId, orgId))).limit(1)
+      ? db
+          .select({ id: vehicles.id })
+          .from(vehicles)
+          .where(and(eq(vehicles.id, input.vehicleId), eq(vehicles.organizationId, orgId), eq(vehicles.storeId, storeId)))
+          .limit(1)
       : Promise.resolve([{ id: null }]),
     input.assignedTo
       ? db
           .select({ id: authMember.userId })
           .from(authMember)
-          .where(and(eq(authMember.userId, input.assignedTo), eq(authMember.organizationId, orgId)))
+          .where(
+            and(
+              eq(authMember.userId, input.assignedTo),
+              eq(authMember.organizationId, orgId),
+              // Owners can take a delivery themselves; employees must work in this store.
+              sql`(${authMember.role} = 'owner' or ${employeeStoreIdSql(orgId, sql`${authMember.userId}`)} = ${storeId})`,
+            ),
+          )
           .limit(1)
       : Promise.resolve([{ id: null }]),
     db
       .select({ id: products.id, name: products.name })
       .from(products)
-      .where(and(inArray(products.id, productIds), eq(products.organizationId, orgId))),
+      .where(and(inArray(products.id, productIds), eq(products.organizationId, orgId), eq(products.storeId, storeId))),
   ]);
 
   if (!shop) return { field: "shopId" };
@@ -89,19 +96,16 @@ async function resolveInput(orgId: string, input: DeliveryInput): Promise<Resolv
 
 /** Creates a delivery from the store picked in the side menu. Owners only. */
 export async function createDelivery(raw: Record<string, unknown>): Promise<SaveDeliveryResult> {
-  const ctx = await ownerOrForbidden();
-  if (!ctx) return { ok: false, error: "forbidden" };
+  // The store comes from the server-side selection (tenant-checked), never the client.
+  const ctx = await storeScopeOrError(true);
+  if (typeof ctx === "string") return { ok: false, error: ctx };
 
   const input = normalizeDeliveryInput(raw ?? {});
   const invalid = validateDeliveryInput(input);
   if (invalid) return { ok: false, error: "invalid_input", field: invalid };
 
-  // The store comes from the server-side selection (tenant-checked), never the client.
-  const { selected } = await getStoreSelection();
-  if (!selected) return { ok: false, error: "no_store" };
-
   try {
-    const resolved = await resolveInput(ctx.orgId, input);
+    const resolved = await resolveInput(ctx, input);
     if (!resolved) return { ok: false, error: "invalid_input", field: "items" };
     if ("field" in resolved) return { ok: false, error: "invalid_input", field: resolved.field };
 
@@ -118,7 +122,7 @@ export async function createDelivery(raw: Record<string, unknown>): Promise<Save
         .values({
           organizationId: ctx.orgId,
           number: Number(next),
-          storeId: selected.id,
+          storeId: ctx.storeId,
           shopId: input.shopId,
           vehicleId: input.vehicleId,
           assignedTo: input.assignedTo,
@@ -138,10 +142,10 @@ export async function createDelivery(raw: Record<string, unknown>): Promise<Save
   }
 }
 
-/** Edits a pending delivery (details and items). Owners only. */
+/** Edits a pending delivery of the current store (details and items). Owners only. */
 export async function updateDelivery(id: string, raw: Record<string, unknown>): Promise<SaveDeliveryResult> {
-  const ctx = await ownerOrForbidden();
-  if (!ctx) return { ok: false, error: "forbidden" };
+  const ctx = await storeScopeOrError(true);
+  if (typeof ctx === "string") return { ok: false, error: ctx };
   if (!isUuid(id)) return { ok: false, error: "not_found" };
 
   const input = normalizeDeliveryInput(raw ?? {});
@@ -149,7 +153,7 @@ export async function updateDelivery(id: string, raw: Record<string, unknown>): 
   if (invalid) return { ok: false, error: "invalid_input", field: invalid };
 
   try {
-    const resolved = await resolveInput(ctx.orgId, input);
+    const resolved = await resolveInput(ctx, input);
     if (!resolved) return { ok: false, error: "invalid_input", field: "items" };
     if ("field" in resolved) return { ok: false, error: "invalid_input", field: resolved.field };
 
@@ -157,7 +161,7 @@ export async function updateDelivery(id: string, raw: Record<string, unknown>): 
       const [current] = await tx
         .select({ status: deliveries.status })
         .from(deliveries)
-        .where(and(eq(deliveries.id, id), eq(deliveries.organizationId, ctx.orgId)))
+        .where(and(eq(deliveries.id, id), eq(deliveries.organizationId, ctx.orgId), eq(deliveries.storeId, ctx.storeId)))
         .for("update")
         .limit(1);
       if (!current) return { ok: false, error: "not_found" };
@@ -185,8 +189,9 @@ export async function updateDelivery(id: string, raw: Record<string, unknown>): 
 }
 
 /**
- * Moves a delivery to its next status. Owners can change any delivery;
- * employees only the ones assigned to them, and they can't cancel.
+ * Moves a delivery of the current store to its next status. Owners can
+ * change any of them; employees only the ones assigned to them, and they
+ * can't cancel.
  *
  * Marking it delivered also takes its items out of the store's stock and,
  * when `collected` is given, records the payment received on the spot.
@@ -196,13 +201,9 @@ export async function setDeliveryStatus(
   to: DeliveryStatus,
   collected?: { amount: string; method: PaymentMethod } | null,
 ): Promise<StatusResult> {
-  let ctx: TenantContext;
-  try {
-    ctx = await getContext();
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const ctx = await storeScopeOrError(false);
+  if (ctx === "forbidden") return { ok: false, error: "forbidden" };
+  if (ctx === "no_store") return { ok: false, error: "not_found" };
   if (!isUuid(id) || !isDeliveryStatus(to)) return { ok: false, error: "not_found" };
   if (collected && (to !== "delivered" || !isPositiveMoney(String(collected.amount ?? "")) || !isPaymentMethod(collected.method))) {
     return { ok: false, error: "invalid_payment" };
@@ -213,7 +214,7 @@ export async function setDeliveryStatus(
       const [d] = await tx
         .select({ status: deliveries.status, assignedTo: deliveries.assignedTo, storeId: deliveries.storeId, shopId: deliveries.shopId })
         .from(deliveries)
-        .where(and(eq(deliveries.id, id), eq(deliveries.organizationId, ctx.orgId)))
+        .where(and(eq(deliveries.id, id), eq(deliveries.organizationId, ctx.orgId), eq(deliveries.storeId, ctx.storeId)))
         .for("update")
         .limit(1);
       // Employees can't see other people's deliveries, so treat them as missing.
@@ -243,6 +244,7 @@ export async function setDeliveryStatus(
         if (collected) {
           await tx.insert(payments).values({
             organizationId: ctx.orgId,
+            storeId: d.storeId,
             shopId: d.shopId,
             deliveryId: id,
             amount: collected.amount,
@@ -261,18 +263,24 @@ export async function setDeliveryStatus(
 
 /**
  * Deletes a delivery that never reached the shop (pending or cancelled).
- * Delivered ones stay: they're part of the shop's account. Owners only.
+ * Delivered ones stay: they're part of the shop's account. Owners only;
+ * current store only.
  */
 export async function deleteDelivery(id: string): Promise<DeleteResult> {
-  const ctx = await ownerOrForbidden();
-  if (!ctx) return { ok: false, error: "forbidden" };
+  const ctx = await storeScopeOrError(true);
+  if (typeof ctx === "string") return { ok: false, error: ctx === "forbidden" ? "forbidden" : "not_found" };
   if (!isUuid(id)) return { ok: false, error: "not_found" };
 
   try {
     const rows = await db
       .delete(deliveries)
       .where(
-        and(eq(deliveries.id, id), eq(deliveries.organizationId, ctx.orgId), inArray(deliveries.status, ["pending", "cancelled"])),
+        and(
+          eq(deliveries.id, id),
+          eq(deliveries.organizationId, ctx.orgId),
+          eq(deliveries.storeId, ctx.storeId),
+          inArray(deliveries.status, ["pending", "cancelled"]),
+        ),
       )
       .returning({ id: deliveries.id });
     return rows.length ? { ok: true } : { ok: false, error: "not_found" };

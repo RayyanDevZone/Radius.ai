@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, date, index, integer, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { money, organizationId, tenantIndex } from "./tenant";
+import { money, organizationId, tenantIndex, type IndexColumn } from "./tenant";
 
 /**
  * App-owned tables (public schema). Every business table carries a non-null,
@@ -16,6 +16,10 @@ import { money, organizationId, tenantIndex } from "./tenant";
  * owner's login phone: stored normalized (see normalizePhone: leading + and
  * digits only) and unique across all businesses. Stores don't have their own
  * login phone.
+ *
+ * payment_qr is the business's payment (UPI) QR code image, shown on the
+ * Profile page. Stored as a small data: URL (the browser resizes it before
+ * upload; see src/lib/payment-qr.ts), so no object storage is needed.
  */
 export const organizationProfile = pgTable(
   "organization_profile",
@@ -24,6 +28,7 @@ export const organizationProfile = pgTable(
     businessPhone: text("business_phone"),
     whatsappNumber: text("whatsapp_number"),
     telegramChatId: text("telegram_chat_id"),
+    paymentQr: text("payment_qr"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -45,6 +50,8 @@ export const stores = pgTable(
     organizationId: organizationId(),
     name: text("name").notNull(),
     address: text("address"),
+    /** Optional firm / registration number (e.g. GSTIN), shown on the store card. */
+    firmNumber: text("firm_number"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -59,11 +66,26 @@ export const stores = pgTable(
 );
 
 /**
- * A product the business sells. Products belong to the business (all its
- * stores share one catalogue).
+ * Store-scoped rows. Products, shops, vehicles, employees and payments each
+ * belong to exactly one store of the business, and the app only ever shows a
+ * store's own rows (see CONVENTIONS.md, "Stores"). Restrict: a store with data
+ * can't be deleted by accident.
+ */
+const storeId = () =>
+  uuid("store_id")
+    .notNull()
+    .references(() => stores.id, { onDelete: "restrict" });
+
+/** Index for "rows of this store", named `<table>_organization_id_store_id_idx`. */
+const storeIndex = (table: string, org: IndexColumn, store: IndexColumn) =>
+  index(`${table}_organization_id_store_id_idx`).on(org, store);
+
+/**
+ * A product the business sells. Each store has its own catalogue: a product
+ * belongs to one store and is never shown in another.
  *
  *   size_value + size_unit  pack size, e.g. 25 kg, 500 g, 1 l, 200 ml
- *   unit                    how it's sold/counted: bag, piece, packet or crate
+ *   unit                    how it's sold/counted: bag, piece, packet, crate, box, carton, …
  *   hsn_code                optional GST HSN code (4, 6 or 8 digits)
  *
  * Allowed values for size_unit / unit are in src/lib/products.ts and enforced
@@ -74,6 +96,7 @@ export const products = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     organizationId: organizationId(),
+    storeId: storeId(),
     name: text("name").notNull(),
     price: money("price").notNull(),
     sizeValue: numeric("size_value", { precision: 10, scale: 3 }).notNull(),
@@ -89,17 +112,18 @@ export const products = pgTable(
   },
   (t) => [
     tenantIndex("products", t.organizationId),
+    storeIndex("products", t.organizationId, t.storeId),
     check("products_price_check", sql`${t.price} >= 0`),
     check("products_size_value_check", sql`${t.sizeValue} > 0`),
     check("products_size_unit_check", sql`${t.sizeUnit} in ('g', 'kg', 'ml', 'l')`),
-    check("products_unit_check", sql`${t.unit} in ('bag', 'piece', 'packet', 'crate')`),
+    check("products_unit_check", sql`${t.unit} in ('bag', 'piece', 'packet', 'crate', 'box', 'carton', 'dozen', 'bundle', 'bottle', 'tin', 'jar', 'pouch')`),
     check("products_hsn_code_check", sql`${t.hsnCode} ~ '^([0-9]{4}|[0-9]{6}|[0-9]{8})$'`),
   ],
 );
 
 /**
  * A customer shop the business supplies (a retailer on the delivery route).
- * Shops belong to the business, not to one store.
+ * Each shop belongs to one store; its deliveries and payments are that store's.
  *
  *   mobile  owner's mobile number, stored normalized (see normalizePhone).
  */
@@ -108,6 +132,7 @@ export const shops = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     organizationId: organizationId(),
+    storeId: storeId(),
     firmName: text("firm_name").notNull(),
     firmAddress: text("firm_address").notNull(),
     ownerName: text("owner_name").notNull(),
@@ -118,11 +143,11 @@ export const shops = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [tenantIndex("shops", t.organizationId)],
+  (t) => [tenantIndex("shops", t.organizationId), storeIndex("shops", t.organizationId, t.storeId)],
 );
 
 /**
- * A delivery vehicle of the business.
+ * A delivery vehicle of one store of the business.
  *
  *   number  registration number, stored normalized: uppercase letters and
  *           digits only (e.g. "MH12AB1234", "22BH1234AA"). Unique per business.
@@ -133,6 +158,7 @@ export const vehicles = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     organizationId: organizationId(),
+    storeId: storeId(),
     number: text("number").notNull(),
     type: text("type").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -143,6 +169,7 @@ export const vehicles = pgTable(
   },
   (t) => [
     tenantIndex("vehicles", t.organizationId),
+    storeIndex("vehicles", t.organizationId, t.storeId),
     // A registration number is unique within a business, not globally.
     uniqueIndex("vehicles_organization_id_number_key").on(t.organizationId, t.number),
     check("vehicles_number_check", sql`${t.number} ~ '^[A-Z0-9]{6,11}$'`),
@@ -159,6 +186,8 @@ export const vehicles = pgTable(
  *                across all employees; src/lib/employee-actions.ts also checks
  *                it isn't an owner's business_phone, since both are login ids.
  *   designation  job title shown on the Employees page, e.g. "Driver".
+ *   store_id     the store the employee works in. They only ever see this
+ *                store's data (src/lib/selected-store.ts).
  *
  * The employee's neon_auth.user email is a generated placeholder: employees
  * sign in with phone + password only.
@@ -168,6 +197,7 @@ export const employeeProfile = pgTable(
   {
     userId: uuid("user_id").primaryKey(),
     organizationId: organizationId(),
+    storeId: storeId(),
     phone: text("phone").notNull(),
     designation: text("designation").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -176,7 +206,11 @@ export const employeeProfile = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [tenantIndex("employee_profile", t.organizationId), uniqueIndex("employee_profile_phone_key").on(t.phone)],
+  (t) => [
+    tenantIndex("employee_profile", t.organizationId),
+    storeIndex("employee_profile", t.organizationId, t.storeId),
+    uniqueIndex("employee_profile_phone_key").on(t.phone),
+  ],
 );
 
 /* ------------------------------------------------------------------ */
@@ -267,6 +301,7 @@ export const deliveryItems = pgTable(
 
 /**
  * Money received from a shop. Reduces the shop's outstanding balance.
+ * store_id is always the shop's store.
  *
  *   method       cash, upi, cheque or bank (PAYMENT_METHODS in src/lib/payments.ts).
  *   received_by  the user who recorded it (owner or employee).
@@ -277,6 +312,7 @@ export const payments = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     organizationId: organizationId(),
+    storeId: storeId(),
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id, { onDelete: "restrict" }),
@@ -292,6 +328,7 @@ export const payments = pgTable(
   },
   (t) => [
     tenantIndex("payments", t.organizationId),
+    storeIndex("payments", t.organizationId, t.storeId),
     index("payments_shop_id_idx").on(t.shopId),
     index("payments_organization_id_received_on_idx").on(t.organizationId, t.receivedOn),
     check("payments_amount_check", sql`${t.amount} > 0`),

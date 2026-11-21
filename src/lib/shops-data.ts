@@ -1,15 +1,16 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { shops } from "@/db/schema";
-import { getContext } from "@/lib/auth-context";
+import { getStoreScope } from "@/lib/selected-store";
 import { sortAlphabetically } from "@/lib/sort";
 
 export type ShopRow = { id: string; firmName: string; firmAddress: string; ownerName: string; mobile: string };
 
-/** Shops of the current business, sorted A→Z by firm name. The tenant comes from the session only. */
+/** Shops of the current store, sorted A→Z by firm name. Tenant and store come from the session only. */
 export async function listShops(): Promise<ShopRow[]> {
-  const { orgId } = await getContext();
+  const scope = await getStoreScope();
+  if (!scope) return [];
   const rows = await db
     .select({
       id: shops.id,
@@ -19,6 +20,6 @@ export async function listShops(): Promise<ShopRow[]> {
       mobile: shops.mobile,
     })
     .from(shops)
-    .where(eq(shops.organizationId, orgId));
+    .where(and(eq(shops.organizationId, scope.orgId), eq(shops.storeId, scope.storeId)));
   return sortAlphabetically(rows, (r) => r.firmName);
 }

@@ -106,6 +106,7 @@ const STEPS = [
   { key: "vehicles", href: "/dashboard/vehicles", icon: "truck" },
   { key: "employees", href: "/dashboard/employees", icon: "users" },
   { key: "deliveries", href: "/dashboard/deliveries", icon: "route" },
+  { key: "paymentQr", href: "/dashboard/profile", icon: "qr" },
 ] as const satisfies readonly { key: keyof H["checklist"]["steps"]; href: string; icon: IconName }[];
 
 /** Shown until every step has at least one record; then it disappears. */
@@ -114,7 +115,6 @@ export function SetupChecklist({ h, overview }: { h: H; overview: Overview }) {
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
   const c = h.checklist;
-  const next = steps.find((s) => !s.done)?.key;
 
   return (
     <section
@@ -142,42 +142,36 @@ export function SetupChecklist({ h, overview }: { h: H; overview: Overview }) {
         </div>
       </div>
 
+      {/* Only unfinished steps are listed, so the card shrinks as setup progresses. */}
       <ol className="relative mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {steps.map((s, i) => {
-          const copy = c.steps[s.key];
-          return (
-            <li key={s.key}>
-              <Link
-                href={s.href}
-                aria-current={s.key === next ? "step" : undefined}
-                className={`group flex h-full items-center gap-3 rounded-2xl border px-4 py-3 transition focus-visible:outline-2 focus-visible:outline-accent-strong ${
-                  s.done
-                    ? "border-transparent bg-background/50 text-muted"
-                    : "border-accent-strong/70 bg-background hover:-translate-y-0.5 hover:shadow-md aria-[current=step]:border-foreground"
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                    s.done ? "bg-brand text-background" : "bg-accent/70 text-brand"
-                  }`}
+        {steps
+          .filter((s) => !s.done)
+          .map((s, i) => {
+            const copy = c.steps[s.key];
+            return (
+              <li key={s.key}>
+                <Link
+                  href={s.href}
+                  aria-current={i === 0 ? "step" : undefined}
+                  className="group flex h-full items-center gap-3 rounded-2xl border border-accent-strong/70 bg-background px-4 py-3 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-accent-strong aria-[current=step]:border-foreground"
                 >
-                  {s.done ? <Icon name="check" className="h-4 w-4" /> : i + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block font-medium ${s.done ? "line-through decoration-foreground/30" : "text-foreground"}`}>{copy.title}</span>
-                  <span className="block text-xs text-muted">{copy.hint}</span>
-                </span>
-                <span className="sr-only">{s.done ? c.done : ""}</span>
-                {!s.done && (
+                  <span
+                    aria-hidden
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/70 text-sm font-semibold text-brand"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-foreground">{copy.title}</span>
+                    <span className="block text-xs text-muted">{copy.hint}</span>
+                  </span>
                   <span aria-hidden className="text-sm font-medium text-brand transition-transform group-hover:translate-x-0.5">
                     →
                   </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
+                </Link>
+              </li>
+            );
+          })}
       </ol>
     </section>
   );

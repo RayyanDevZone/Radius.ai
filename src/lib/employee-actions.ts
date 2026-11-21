@@ -1,13 +1,14 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { employeeProfile, organizationProfile } from "@/db/schema";
 import { authInvitation, authMember, authUser } from "@/db/auth-schema";
 import { organizationApi } from "@/lib/auth/org-api";
-import { AuthContextError, requireOwner } from "@/lib/auth-context";
+import { storeScopeOrError } from "@/lib/selected-store";
+import { employeeStoreIdSql } from "@/lib/stores-data";
 import {
   EMPLOYEE_EMAIL_DOMAIN,
   normalizeEmployeeInput,
@@ -23,11 +24,14 @@ export type AddEmployeeResult =
   /** The phone is already someone's login (an owner's or another employee's). */
   | { ok: false; error: "phone_taken" }
   | { ok: false; error: "forbidden" }
+  /** The business has no store yet. */
+  | { ok: false; error: "no_store" }
   | { ok: false; error: "failed" };
 
 /**
- * Creates an employee login for the current business. Owners only; the tenant
- * comes from requireOwner(), never from the input.
+ * Creates an employee login for the store picked in the side menu. The
+ * employee only ever sees that store's data. Owners only; tenant and store
+ * come from the session (storeScopeOrError()), never from the input.
  *
  * Employees sign in with phone + password (see src/lib/sign-in.ts), so their
  * Neon Auth email is a generated placeholder. Managed Auth has no "add member"
@@ -46,13 +50,9 @@ export type AddEmployeeResult =
  * and session rows cascade from the user).
  */
 export async function addEmployee(raw: Record<string, unknown>): Promise<AddEmployeeResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope };
+  const { orgId, storeId } = scope;
 
   const input = normalizeEmployeeInput(raw ?? {});
   const invalid = validateEmployeeInput(input);
@@ -79,7 +79,7 @@ export async function addEmployee(raw: Record<string, unknown>): Promise<AddEmpl
     if (!accept.ok) throw new Error(`accept-invitation failed: ${accept.status} ${JSON.stringify(accept.json)}`);
 
     // Unique index on phone catches a race with another add of the same number.
-    await db.insert(employeeProfile).values({ userId, organizationId: orgId, phone: input.phone, designation: input.designation });
+    await db.insert(employeeProfile).values({ userId, organizationId: orgId, storeId, phone: input.phone, designation: input.designation });
   } catch (err) {
     const phoneTaken = isPhoneUniqueViolation(err);
     if (!phoneTaken) console.error("[addEmployee] failed, rolling back", err);
@@ -124,16 +124,24 @@ export type UpdateEmployeeResult =
   | { ok: false; error: "failed" };
 
 /**
- * The employee (non-owner member) with this member id in the owner's business,
- * or null. Every edit/delete goes through here, so a member id from another
- * business, or the owner's own membership, is never touched.
+ * The employee (non-owner member) with this member id who works in the given
+ * store of the owner's business, or null. Every edit/delete goes through here,
+ * so a member id from another business or store, or the owner's own
+ * membership, is never touched.
  */
-async function findEmployee(orgId: string, memberId: string) {
+async function findEmployee(orgId: string, storeId: string, memberId: string) {
   const [row] = await db
     .select({ memberId: authMember.id, userId: authMember.userId, email: authUser.email })
     .from(authMember)
     .innerJoin(authUser, eq(authUser.id, authMember.userId))
-    .where(and(eq(authMember.id, memberId), eq(authMember.organizationId, orgId), ne(authMember.role, "owner")))
+    .where(
+      and(
+        eq(authMember.id, memberId),
+        eq(authMember.organizationId, orgId),
+        ne(authMember.role, "owner"),
+        sql`${employeeStoreIdSql(orgId, sql`${authMember.userId}`)} = ${storeId}`,
+      ),
+    )
     .limit(1);
   return row ?? null;
 }
@@ -147,13 +155,9 @@ const isAppCreated = (email: string) => email.endsWith(`@${EMPLOYEE_EMAIL_DOMAIN
  * account, so they can't be edited here (the UI hides Edit for them).
  */
 export async function updateEmployee(memberId: string, raw: Record<string, unknown>): Promise<UpdateEmployeeResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope === "forbidden" ? "forbidden" : "not_found" };
+  const { orgId, storeId } = scope;
   if (!isUuid(memberId)) return { ok: false, error: "not_found" };
 
   const { name, phone, designation } = normalizeEmployeeInput(raw ?? {});
@@ -162,7 +166,7 @@ export async function updateEmployee(memberId: string, raw: Record<string, unkno
   if (invalid) return { ok: false, error: "invalid_input", field: invalid };
 
   try {
-    const employee = await findEmployee(orgId, memberId);
+    const employee = await findEmployee(orgId, storeId, memberId);
     if (!employee || !isAppCreated(employee.email)) return { ok: false, error: "not_found" };
     if (await isPhoneTaken(phone, employee.userId)) return { ok: false, error: "phone_taken" };
 
@@ -170,7 +174,7 @@ export async function updateEmployee(memberId: string, raw: Record<string, unkno
       await tx.update(authUser).set({ name }).where(eq(authUser.id, employee.userId));
       await tx
         .insert(employeeProfile)
-        .values({ userId: employee.userId, organizationId: orgId, phone, designation })
+        .values({ userId: employee.userId, organizationId: orgId, storeId, phone, designation })
         .onConflictDoUpdate({ target: employeeProfile.userId, set: { phone, designation, updatedAt: new Date() } });
     });
     return { ok: true };
@@ -189,17 +193,13 @@ export async function updateEmployee(memberId: string, raw: Record<string, unkno
  *    membership in this business is removed.
  */
 export async function deleteEmployee(memberId: string): Promise<DeleteResult> {
-  let orgId: string;
-  try {
-    ({ orgId } = await requireOwner());
-  } catch (err) {
-    if (err instanceof AuthContextError) return { ok: false, error: "forbidden" };
-    throw err;
-  }
+  const scope = await storeScopeOrError(true);
+  if (typeof scope === "string") return { ok: false, error: scope === "forbidden" ? "forbidden" : "not_found" };
+  const { orgId, storeId } = scope;
   if (!isUuid(memberId)) return { ok: false, error: "not_found" };
 
   try {
-    const employee = await findEmployee(orgId, memberId);
+    const employee = await findEmployee(orgId, storeId, memberId);
     if (!employee) return { ok: false, error: "not_found" };
 
     await db.transaction(async (tx) => {

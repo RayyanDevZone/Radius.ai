@@ -86,13 +86,43 @@ For updates and deletes, put the org filter in the same statement
 writing after. Return "not found" for ids from another tenant, not "forbidden",
 so the response doesn't reveal that the record exists.
 
-## 5. Money
+## 5. Stores: data is per store
+
+Inside a business, data is split by **store**. `products`, `shops`,
+`vehicles`, `employee_profile` and `payments` have a non-null `store_id`;
+`stock` and `deliveries` (bills) already did. A store never sees another
+store's rows.
+
+- **Owners** see the store picked in the side menu (and can switch).
+- **Employees** are tied to the store they were added to
+  (`employee_profile.store_id`) and only ever see that store. Older email-only
+  accounts without a profile fall back to the business's first store
+  (`employeeStoreIdSql()` in `src/lib/stores-data.ts`).
+
+The store comes from the server, never from the client, just like the tenant:
+
+```ts
+import { getStoreScope, storeScopeOrError } from "@/lib/selected-store";
+
+const scope = await getStoreScope();        // reads: null = no store yet → return []
+const s = await storeScopeOrError(true);    // actions: StoreScope | "forbidden" | "no_store"
+```
+
+- Every query on a store-scoped table filters on `store_id = scope.storeId`
+  as well as `organization_id`, and every insert sets both.
+- Ids from the client (`shopId`, `productId`, `vehicleId`, an employee) are
+  checked against the **store** too, not only the business. A delivery or bill
+  only links rows of its own store.
+- The owner dashboard may pass `storeId = null` ("All stores"); nothing else
+  does.
+
+## 6. Money
 
 All money columns use `numeric(10,2)` (the `money()` helper). Never use
 `real`, `double precision` or JS floats for stored amounts. Drizzle returns
 numeric values as strings, so do arithmetic in SQL or with a decimal library.
 
-## 6. Database and migrations
+## 7. Database and migrations
 
 - App tables live in `public` and are defined in `src/db/schema.ts`.
   `neon_auth.*` belongs to Neon Auth: `src/db/auth-schema.ts` describes it

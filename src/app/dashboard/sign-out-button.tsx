@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import { InlineLoader } from "@/components/loader";
 
 export function SignOutButton({ label, className }: { label: string; className?: string }) {
   const router = useRouter();
@@ -25,7 +26,10 @@ export function SignOutButton({ label, className }: { label: string; className?:
         "h-11 shrink-0 rounded-xl border border-foreground/20 px-4 text-sm font-medium transition hover:bg-foreground hover:text-background disabled:opacity-60"
       }
     >
-      {label}
+      <span className="inline-flex items-center justify-center gap-2">
+        {pending && <InlineLoader />}
+        {label}
+      </span>
     </button>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "organization_profile" ADD COLUMN "payment_qr" text;

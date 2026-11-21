@@ -152,6 +152,8 @@ export function ImportDialog({
         setState({ step: "issues", issues: result.issues });
       } else if (result.error === "forbidden") {
         setError(t.forbidden);
+      } else if (result.error === "no_store") {
+        setError(t.noStore);
       } else if (result.error === "too_many") {
         setError(fill(t.tooMany, { n: state.rows.length, max: MAX_IMPORT_ROWS[kind] }));
       } else if (result.error === "empty") {

@@ -17,7 +17,7 @@ import { index, numeric, uuid } from "drizzle-orm/pg-core";
 /** Non-null tenant column. Holds neon_auth.organization.id. */
 export const organizationId = () => uuid("organization_id").notNull();
 
-type IndexColumn = Parameters<ReturnType<typeof index>["on"]>[0];
+export type IndexColumn = Parameters<ReturnType<typeof index>["on"]>[0];
 
 /** Index on the tenant column, named `<table>_organization_id_idx`. */
 export const tenantIndex = (table: string, column: IndexColumn) =>

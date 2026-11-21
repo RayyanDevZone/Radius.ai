@@ -6,6 +6,7 @@ import { getI18n } from "@/i18n/server";
 import { EmptyState, Icon, SectionHeader } from "../_components/section";
 import { SectionSkeleton } from "../_components/section-skeleton";
 import { SearchableGrid } from "../_components/searchable-list";
+import { AddStoreDialog } from "./add-store-dialog";
 
 async function StoresContent() {
   // Tenant and role come from the session (getContext()).
@@ -22,6 +23,7 @@ async function StoresContent() {
         addLabel={d.stores.add}
         comingSoon={d.comingSoon}
         canAdd={ctx.role === "owner"}
+        addAction={<AddStoreDialog t={d.stores} />}
       />
 
       {stores.length === 0 ? (
@@ -33,7 +35,7 @@ async function StoresContent() {
           labels={{ ...d.search, placeholder: d.stores.search }}
           items={sortAlphabetically(stores, (s) => s.name).map((s) => ({
             id: s.id,
-            search: [s.name, s.address ?? ""].join(" "),
+            search: [s.name, s.address ?? "", s.firmNumber ?? ""].join(" "),
             node: (
               <li
                 aria-current={s.id === selected?.id ? "true" : undefined}
@@ -52,6 +54,11 @@ async function StoresContent() {
                 <div className="min-w-0">
                   <p className="truncate text-lg font-medium">{s.name}</p>
                   {s.address && <p className="mt-1 text-sm leading-6 text-muted">{s.address}</p>}
+                  {s.firmNumber && (
+                    <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent/60 px-2.5 py-0.5 text-xs text-muted">
+                      {d.stores.firmNumber} <span className="font-medium tracking-[0.04em] text-foreground">{s.firmNumber}</span>
+                    </p>
+                  )}
                 </div>
               </li>
             ),

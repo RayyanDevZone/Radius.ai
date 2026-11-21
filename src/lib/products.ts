@@ -2,7 +2,7 @@
 // action. The server always re-validates.
 
 export const SIZE_UNITS = ["g", "kg", "ml", "l"] as const;
-export const SALE_UNITS = ["bag", "piece", "packet", "crate"] as const;
+export const SALE_UNITS = ["bag", "piece", "packet", "crate", "box", "carton", "dozen", "bundle", "bottle", "tin", "jar", "pouch"] as const;
 
 export type SizeUnit = (typeof SIZE_UNITS)[number];
 export type SaleUnit = (typeof SALE_UNITS)[number];

@@ -88,7 +88,16 @@ export type IconName =
   | "check"
   | "alert"
   | "phone"
-  | "trend";
+  | "trend"
+  | "receipt"
+  | "plus"
+  | "minus"
+  | "arrowLeft"
+  | "arrowRight"
+  | "cash"
+  | "qr"
+  | "clock"
+  | "x";
 
 const ICONS: Record<IconName, ReactNode> = {
   grid: (
@@ -120,6 +129,26 @@ const ICONS: Record<IconName, ReactNode> = {
   alert: <path d="M12 4l9 16H3L12 4zM12 10v4M12 17h.01" />,
   phone: <path d="M6.5 4h3l1.5 4-2 1.5a10 10 0 005.5 5.5l1.5-2 4 1.5v3a2 2 0 01-2 2A16 16 0 014.5 6a2 2 0 012-2z" />,
   trend: <path d="M4 17l5-5 4 4 7-8M15 8h5v5" />,
+  receipt: <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3zM9 8h6M9 12h6M9 16h3" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
+  cash: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6.5 9.5v.01M17.5 14.5v.01" />
+    </>
+  ),
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l2.5 2.5" />
+    </>
+  ),
+  x: <path d="M6 6l12 12M18 6L6 18" />,
   shop: <path d="M4 10l1.5-5h13L20 10M4 10v9h16v-9M4 10h16M9 19v-5h6v5" />,
   store: <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" />,
   truck: (

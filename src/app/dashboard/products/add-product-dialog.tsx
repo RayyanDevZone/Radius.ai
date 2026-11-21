@@ -236,7 +236,7 @@ export function AddProductDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
               </div>
             </Row>
 
-            {/* Unit: bag / piece / packet / crate */}
+            {/* Unit: bag / piece / packet / crate / box … (optional) */}
             <Row id={`${uid}-unit`} label={f.unit} optional={f.optional} error={errFor("unit")}>
               <UnitSelect
                 key={resetKey}
@@ -348,7 +348,14 @@ function UnitSelect({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const listId = `${id}-list`;
+
+  // The list scrolls, so keep the highlighted option visible while arrowing.
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
 
   function show() {
     setActive(UNIT_OPTIONS.indexOf(value));
@@ -443,10 +450,11 @@ function UnitSelect({
 
       {open && (
         <ul
+          ref={listRef}
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute inset-x-0 bottom-full z-10 mb-2 flex flex-col gap-0.5 rounded-2xl border border-accent-strong/70 bg-background p-1.5 shadow-[0_20px_50px_-20px_rgba(31,58,43,0.45)]"
+          className="absolute inset-x-0 bottom-full z-10 mb-2 flex max-h-72 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-2xl border border-accent-strong/70 bg-background p-1.5 shadow-[0_20px_50px_-20px_rgba(31,58,43,0.45)]"
         >
           {UNIT_OPTIONS.map((u, i) => {
             const selected = u === value;
@@ -460,7 +468,7 @@ function UnitSelect({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(u)}
-                className={`flex h-11 cursor-pointer items-center justify-between rounded-xl px-3.5 text-base transition-colors ${
+                className={`flex h-11 shrink-0 cursor-pointer items-center justify-between rounded-xl px-3.5 text-base transition-colors ${
                   i === active ? "bg-accent/60" : ""
                 } ${selected ? "font-medium text-foreground" : "text-foreground/80"}`}
               >

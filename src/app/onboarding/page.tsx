@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthContextError, getContext } from "@/lib/auth-context";
 import { getI18n } from "@/i18n/server";
 import { OnboardingForm } from "./onboarding-form";
+import { PageLoader } from "@/components/loader";
 
 async function OnboardingGate() {
   try {
@@ -20,7 +21,7 @@ async function OnboardingGate() {
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader fullScreen />}>
       <OnboardingGate />
     </Suspense>
   );

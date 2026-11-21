@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getContext } from "@/lib/auth-context";
 import { listVehicles } from "@/lib/vehicles-data";
+import { getStoreSelection } from "@/lib/selected-store";
+import { fill } from "@/lib/format";
 import { formatVehicleNumber } from "@/lib/vehicles";
 import { getI18n } from "@/i18n/server";
 import { EmptyState, Icon, SectionHeader } from "../_components/section";
@@ -12,8 +14,8 @@ import { VehicleRowActions } from "./vehicle-row-actions";
 import { TYPE_ICONS } from "./vehicle-icons";
 
 async function VehiclesContent() {
-  // Tenant and role come from the session (getContext()); listVehicles() is tenant-scoped.
-  const [ctx, vehicles, { t }] = await Promise.all([getContext(), listVehicles(), getI18n()]);
+  // Tenant, role and store come from the session; listVehicles() is store-scoped.
+  const [ctx, { selected }, vehicles, { t }] = await Promise.all([getContext(), getStoreSelection(), listVehicles(), getI18n()]);
   const d = t.dashboard;
   const v = d.vehicles;
   const isOwner = ctx.role === "owner";
@@ -28,11 +30,14 @@ async function VehiclesContent() {
         addLabel={v.add}
         comingSoon={d.comingSoon}
         importAction={<ImportDialog kind="vehicles" label={d.importFile} t={d.importer} errors={v.form.errors} />}
-        canAdd={isOwner}
+        canAdd={isOwner && selected !== null}
         addAction={<AddVehicleDialog t={v} />}
       />
+      {selected && <p className="-mt-3 text-sm text-muted" data-testid="store-scope">{fill(d.inStore, { store: selected.name })}</p>}
 
-      {vehicles.length === 0 ? (
+      {!selected ? (
+        <EmptyState title={d.noStore.title} hint={d.noStore.hint} icon={<Icon name="store" className="h-7 w-7" />} />
+      ) : vehicles.length === 0 ? (
         <EmptyState title={v.empty} hint={v.emptyHint} icon={<Icon name="truck" className="h-7 w-7" />} />
       ) : (
         <SearchableTable

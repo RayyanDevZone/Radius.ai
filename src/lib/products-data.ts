@@ -1,8 +1,8 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { products } from "@/db/schema";
-import { getContext } from "@/lib/auth-context";
+import { getStoreScope } from "@/lib/selected-store";
 import { sortAlphabetically } from "@/lib/sort";
 import type { SaleUnit, SizeUnit } from "@/lib/products";
 
@@ -17,9 +17,13 @@ export type ProductRow = {
   hsnCode: string | null;
 };
 
-/** Products of the current business, sorted A→Z by name. The tenant comes from the session only. */
+/**
+ * Products of the current store, sorted A→Z by name. Tenant and store come
+ * from the session only (getStoreScope()); no store → no products.
+ */
 export async function listProducts(): Promise<ProductRow[]> {
-  const { orgId } = await getContext();
+  const scope = await getStoreScope();
+  if (!scope) return [];
   const rows = await db
     .select({
       id: products.id,
@@ -31,7 +35,7 @@ export async function listProducts(): Promise<ProductRow[]> {
       hsnCode: products.hsnCode,
     })
     .from(products)
-    .where(eq(products.organizationId, orgId));
+    .where(and(eq(products.organizationId, scope.orgId), eq(products.storeId, scope.storeId)));
   // The check constraints guarantee these values.
   return sortAlphabetically(rows as ProductRow[], (r) => r.name);
 }
