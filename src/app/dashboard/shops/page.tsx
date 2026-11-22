@@ -46,13 +46,14 @@ async function ShopsContent() {
       ) : (
         <SearchableTable
           testId="shop-list"
+          stack="md"
           labels={{ ...d.search, placeholder: d.shops.search }}
           columns={[
             { label: d.shops.columns.firm },
-            { label: d.shops.columns.address, className: "min-w-[14rem] text-muted" },
-            { label: d.shops.columns.owner },
-            { label: d.shops.columns.mobile, className: "whitespace-nowrap" },
-            ...(isOwner ? [{ label: d.shops.columns.balance, className: "whitespace-nowrap text-right" }] : []),
+            { label: d.shops.columns.address, card: "full", className: "min-w-[13rem] text-muted" },
+            { label: d.shops.columns.owner, card: "meta" as const },
+            { label: d.shops.columns.mobile, card: "meta" as const, className: "whitespace-nowrap" },
+            ...(isOwner ? [{ label: d.shops.columns.balance, card: "aside" as const, className: "whitespace-nowrap text-right" }] : []),
             ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : []),
           ]}
           rows={shops.map((s) => ({
@@ -67,7 +68,7 @@ async function ShopsContent() {
                   data-testid="shop-ledger-link"
                   className="group flex items-center gap-3 font-medium"
                 >
-                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand">
+                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand rt-cards:hidden">
                     <Icon name="shop" className="h-4 w-4" />
                   </span>
                   <span className="flex flex-col">
@@ -77,7 +78,7 @@ async function ShopsContent() {
                 </Link>
               ) : (
                 <span key="f" className="flex items-center gap-3 font-medium">
-                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand">
+                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand rt-cards:hidden">
                     <Icon name="shop" className="h-4 w-4" />
                   </span>
                   {s.firmName}

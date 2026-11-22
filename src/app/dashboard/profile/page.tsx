@@ -11,7 +11,7 @@ import { PageLoader } from "@/components/loader";
 
 function Row({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <div className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
+    <div className="flex flex-col gap-0.5 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-4">
       <dt className="text-sm text-muted sm:w-44 sm:shrink-0">{label}</dt>
       <dd className="min-w-0 break-words text-base font-medium" data-testid={testId}>
         {value}
@@ -54,7 +54,7 @@ async function ProfileContent() {
       </h1>
 
       {/* Who is signed in */}
-      <div className="flex items-center gap-4 rounded-2xl border border-accent-strong/60 bg-white/70 p-5 shadow-sm sm:p-6">
+      <div className="flex items-center gap-4 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm sm:p-6">
         <span
           aria-hidden
           className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-3xl text-foreground"
@@ -76,7 +76,7 @@ async function ProfileContent() {
       </div>
 
       {/* All details */}
-      <div className="overflow-hidden rounded-2xl border border-accent-strong/60 bg-white/70 shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-accent-strong/60 bg-surface/70 shadow-sm">
         <h2 className="border-b border-foreground/10 px-5 py-3 font-sans text-xs font-medium uppercase tracking-[0.15em] text-muted sm:px-6">
           {p.details}
         </h2>

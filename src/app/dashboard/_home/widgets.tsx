@@ -44,7 +44,8 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section aria-labelledby={id} className={`flex flex-col gap-4 rounded-3xl border border-accent-strong/60 bg-white/70 p-5 shadow-sm sm:p-6 ${className}`}>
+    // A size container: inner grids follow the panel's own width (it is half the page on desktop).
+    <section aria-labelledby={id} className={`@container flex min-w-0 flex-col gap-4 rounded-3xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm sm:p-6 ${className}`}>
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={id} className="text-2xl leading-tight">
@@ -120,7 +121,7 @@ export function SetupChecklist({ h, overview }: { h: H; overview: Overview }) {
     <section
       aria-labelledby="checklist-title"
       data-testid="setup-checklist"
-      className="relative overflow-hidden rounded-3xl border border-accent-strong/70 bg-accent/35 p-5 sm:p-6"
+      className="relative overflow-hidden rounded-3xl border border-accent-strong/70 bg-accent/35 p-4 sm:p-6"
     >
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent blur-3xl" />
       <div className="relative flex flex-wrap items-end justify-between gap-3">
@@ -196,15 +197,16 @@ export function OverviewCards({ h, overview, locale }: { h: H; overview: Overvie
       <h2 id="overview-title" className="sr-only">
         {h.overview.title}
       </h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" data-testid="overview-cards">
+      {/* Wrap + grow instead of a fixed grid: 2 | 3 | 5 per row, and a short last row stretches to fill it. */}
+      <ul className="flex flex-wrap gap-3" data-testid="overview-cards">
         {CARDS.map((c) => {
           const { total, thisMonth } = overview[c.key];
           return (
-            <li key={c.key}>
+            <li key={c.key} className="min-w-0 grow basis-[calc(50%-0.375rem)] sm:basis-[calc(33.333%-0.5rem)] xl:basis-0">
               <Link
                 href={c.href}
                 data-testid={`overview-${c.key}`}
-                className="group flex h-full flex-col gap-3 rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-accent-strong"
+                className="group flex h-full flex-col gap-3 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-accent-strong"
               >
                 <span className="flex items-center justify-between">
                   <span className="text-sm text-muted">{h.overview.cards[c.key]}</span>
@@ -212,7 +214,7 @@ export function OverviewCards({ h, overview, locale }: { h: H; overview: Overvie
                     <Icon name={c.icon} className="h-4 w-4" />
                   </span>
                 </span>
-                <span className="text-3xl font-semibold">{nf.format(total)}</span>
+                <span className="text-3xl font-semibold tabular-nums">{nf.format(total)}</span>
                 <span className={`text-xs ${thisMonth > 0 ? "font-medium text-brand" : "text-muted"}`}>
                   {thisMonth > 0 ? fill(h.overview.newThisMonth, { n: nf.format(thisMonth) }) : h.overview.noneThisMonth}
                 </span>
@@ -229,17 +231,28 @@ export function OverviewCards({ h, overview, locale }: { h: H; overview: Overvie
 /* Today                                                              */
 /* ------------------------------------------------------------------ */
 
-function Tile({ label, value, hint, icon, tone = "default", children }: { label: string; value: string; hint?: ReactNode; icon: IconName; tone?: "default" | "warn"; children?: ReactNode }) {
+/**
+ * One stat inside a <dl>. Phones: a compact row (icon · label over hint ·
+ * value on the right), so a set of four doesn't fill the screen. From 640px:
+ * a card (label and icon on top, big value, hint). Extra content (`children`)
+ * must be a <dd> spanning the tile: `col-span-3 sm:col-span-2`.
+ */
+export function Tile({ label, value, hint, icon, tone = "default", children }: { label: string; value: string; hint?: ReactNode; icon: IconName; tone?: "default" | "warn"; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <dt className="text-sm text-muted">{label}</dt>
-        <span aria-hidden className={`flex h-8 w-8 items-center justify-center rounded-lg ${tone === "warn" ? "bg-red-50 text-red-700" : "bg-accent/70 text-brand"}`}>
-          <Icon name={icon} className="h-4 w-4" />
-        </span>
-      </div>
-      <dd className={`text-3xl font-semibold ${tone === "warn" ? "text-red-700" : ""}`}>{value}</dd>
-      {hint && <dd className="text-xs text-muted">{hint}</dd>}
+    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-y-2">
+      <span
+        aria-hidden
+        className={`row-span-2 flex h-9 w-9 items-center justify-center rounded-xl sm:col-start-2 sm:row-span-1 sm:row-start-1 sm:h-8 sm:w-8 sm:rounded-lg ${tone === "warn" ? "bg-red-50 text-red-700" : "bg-accent/70 text-brand"}`}
+      >
+        <Icon name={icon} className="h-4 w-4" />
+      </span>
+      <dt className="col-start-2 row-start-1 text-sm text-muted sm:col-start-1">{label}</dt>
+      <dd
+        className={`col-start-3 row-span-2 row-start-1 text-right text-2xl font-semibold tabular-nums sm:col-span-2 sm:col-start-1 sm:row-span-1 sm:row-start-2 sm:text-left sm:text-3xl ${tone === "warn" ? "text-red-700" : ""}`}
+      >
+        {value}
+      </dd>
+      {hint && <dd className="col-start-2 row-start-2 text-xs text-muted sm:col-span-2 sm:col-start-1 sm:row-start-3">{hint}</dd>}
       {children}
     </div>
   );
@@ -269,7 +282,7 @@ export function TodayTiles({ d, today, locale }: { d: D; today: TodayStats; loca
           hint={plannedTotal === 0 ? h.plannedEmpty : fill(h.plannedOf, { done: today.planned.delivered, total: plannedTotal })}
         >
           {plannedTotal > 0 && (
-            <dd className="flex flex-col gap-2">
+            <dd className="col-span-3 mt-2 flex flex-col gap-2 sm:col-span-2 sm:mt-0">
               {/* Thin segmented bar: one whole (today's plan) split by status; legend names the parts. */}
               <span
                 role="img"
@@ -329,7 +342,7 @@ export function SalesTrendPanel({ h, trend, locale }: { h: H; trend: SalesTrend;
   return (
     <Panel id="trend-title" title={t.title} subtitle={t.subtitle}>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-        <p className="text-5xl font-semibold tracking-tight" data-testid="sales-total">
+        <p className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl" data-testid="sales-total">
           {money(trend.total)}
         </p>
         <p className="pb-1.5 text-sm">
@@ -472,15 +485,15 @@ export function OutstandingPanel({ h, data, locale }: { h: H; data: Outstanding;
         <Empty>{t.empty}</Empty>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-accent/40 p-3">
+          <dl className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+            <div className="min-w-0 rounded-2xl bg-accent/40 p-3">
               <dt className="text-xs text-muted">{t.due}</dt>
-              <dd className="text-2xl font-semibold">{money(data.totalDue)}</dd>
+              <dd className="break-words text-2xl font-semibold tabular-nums">{money(data.totalDue)}</dd>
               <dd className="text-xs text-muted">{plural(data.shopsOwing, t.owingOne, t.owing)}</dd>
             </div>
-            <div className={`rounded-2xl p-3 ${hasOverdue ? "bg-red-50" : "bg-accent/40"}`}>
+            <div className={`min-w-0 rounded-2xl p-3 ${hasOverdue ? "bg-red-50" : "bg-accent/40"}`}>
               <dt className="text-xs text-muted">{t.overdue}</dt>
-              <dd className={`text-2xl font-semibold ${hasOverdue ? "text-red-700" : ""}`}>{money(data.overdue)}</dd>
+              <dd className={`break-words text-2xl font-semibold tabular-nums ${hasOverdue ? "text-red-700" : ""}`}>{money(data.overdue)}</dd>
               <dd className="text-xs text-muted">{fill(t.overdueHint, { days: CREDIT_DAYS })}</dd>
             </div>
           </dl>

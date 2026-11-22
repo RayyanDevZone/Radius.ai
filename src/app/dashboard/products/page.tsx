@@ -44,13 +44,15 @@ async function ProductsContent() {
       ) : (
         <SearchableTable
           testId="product-list"
+          stack="sm"
           labels={{ ...d.search, placeholder: p.search }}
           columns={[
+            // Card (phones): name · price / size · unit · HSN
             { label: p.columns.name },
-            { label: p.columns.size, className: "whitespace-nowrap" },
-            { label: p.columns.unit },
-            { label: p.columns.hsn, className: "whitespace-nowrap" },
-            { label: p.columns.price, className: "whitespace-nowrap text-right" },
+            { label: p.columns.size, card: "meta", className: "whitespace-nowrap" },
+            { label: p.columns.unit, card: "meta" },
+            { label: p.columns.hsn, card: "meta", className: "whitespace-nowrap" },
+            { label: p.columns.price, card: "aside", className: "whitespace-nowrap text-right" },
             ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : []),
           ]}
           rows={products.map((row) => {
@@ -60,7 +62,7 @@ async function ProductsContent() {
               search: [row.name, size, row.unit ? p.units[row.unit] : "", row.hsnCode ?? "", row.price].join(" "),
               cells: [
                 <span key="n" className="flex items-center gap-3 font-medium">
-                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand">
+                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand rt-cards:hidden">
                     <Icon name="box" className="h-4 w-4" />
                   </span>
                   {row.name}
@@ -70,10 +72,13 @@ async function ProductsContent() {
                   <span key="u" className="rounded-full bg-accent/60 px-2.5 py-0.5 text-xs font-medium text-muted">
                     {p.units[row.unit]}
                   </span>
-                ) : (
-                  <span key="u" className="text-muted">—</span>
-                ),
-                row.hsnCode ?? <span className="text-muted">—</span>,
+                ) : null,
+                row.hsnCode ? (
+                  <span key="h">
+                    <span className="hidden rt-cards:inline">{p.columns.hsn} </span>
+                    {row.hsnCode}
+                  </span>
+                ) : null,
                 <span key="p" className="font-medium">
                   {money.format(Number(row.price))}
                   {row.unit && <span className="font-normal text-muted"> / {p.units[row.unit].toLowerCase()}</span>}

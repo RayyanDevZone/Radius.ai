@@ -43,11 +43,12 @@ async function EmployeesContent() {
       ) : (
         <SearchableTable
           testId="employee-list"
+          stack="sm"
           labels={{ ...d.search, placeholder: d.employees.search }}
           columns={[
             { label: d.employees.columns.name },
-            { label: d.employees.columns.contact, className: "whitespace-nowrap" },
-            { label: d.employees.columns.designation },
+            { label: d.employees.columns.contact, card: "meta", className: "whitespace-nowrap" },
+            { label: d.employees.columns.designation, card: "meta" },
             { label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" },
           ]}
           rows={employees.map((e) => ({
@@ -55,7 +56,7 @@ async function EmployeesContent() {
             search: [e.name, e.phone ?? "", e.email, e.designation ?? d.roles.employee].join(" "),
             cells: [
               <span key="n" className="flex items-center gap-3 font-medium">
-                <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/70 text-brand">
+                <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/70 text-brand rt-cards:hidden">
                   <Icon name="users" className="h-4 w-4" />
                 </span>
                 {e.name}

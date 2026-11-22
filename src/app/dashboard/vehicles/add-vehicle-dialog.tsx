@@ -114,7 +114,7 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="m-auto w-[calc(100%-1.5rem)] max-w-xl overflow-hidden text-left rounded-[1.75rem] border border-accent-strong/70 bg-background p-0 text-foreground shadow-[0_40px_100px_-30px_rgba(31,58,43,0.55)] transition duration-200 ease-out starting:open:translate-y-4 starting:open:opacity-0 backdrop:bg-foreground/45 backdrop:backdrop-blur-[3px]"
+        className="dialog-sheet m-auto w-[calc(100%-1.5rem)] max-w-xl overflow-hidden text-left rounded-[1.75rem] border border-accent-strong/70 bg-background p-0 text-foreground shadow-[0_40px_100px_-30px_rgba(31,58,43,0.55)] transition duration-200 ease-out starting:open:translate-y-4 starting:open:opacity-0 backdrop:bg-foreground/45 backdrop:backdrop-blur-[3px]"
       >
         <form
           ref={formRef}
@@ -125,9 +125,9 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
           noValidate
           className="flex max-h-[min(90dvh,760px)] flex-col">
           {/* Header */}
-          <header className="relative flex items-start gap-4 overflow-hidden border-b border-accent-strong/50 bg-accent/40 px-6 py-5 sm:px-8">
+          <header className="relative flex items-start gap-3 overflow-hidden border-b border-accent-strong/50 bg-accent/40 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5">
             <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-accent blur-2xl" />
-            <span aria-hidden className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-foreground text-background shadow-[0_8px_20px_-10px_rgba(31,58,43,0.7)]">
+            <span aria-hidden className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-foreground text-background shadow-[0_8px_20px_-10px_rgba(31,58,43,0.7)] sm:h-12 sm:w-12">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
                 <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
                 <circle cx="7" cy="17.5" r="1.5" />
@@ -135,7 +135,7 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
               </svg>
             </span>
             <div className="relative min-w-0 flex-1">
-              <h2 id={`${uid}-title`} className="text-3xl leading-tight">
+              <h2 id={`${uid}-title`} className="text-[1.75rem] leading-tight sm:text-3xl">
                 {isEdit ? t.manage.editTitle : f.title}
               </h2>
               <p className="mt-0.5 text-sm text-muted">{isEdit ? t.manage.editSubtitle : f.subtitle}</p>
@@ -153,7 +153,7 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
           </header>
 
           {/* Body */}
-          <div className="flex flex-col gap-6 overflow-y-auto overflow-x-hidden px-6 py-6 sm:px-8">
+          <div className="flex flex-col gap-6 overflow-y-auto overflow-x-hidden px-5 py-5 sm:px-8 sm:py-6">
             {/* Vehicle number, styled like a number plate */}
             <div className="flex min-w-0 flex-col gap-1.5">
               <label htmlFor={`${uid}-number`} className="flex items-center gap-2 text-sm font-medium">
@@ -162,7 +162,7 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
               <div className="relative">
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md bg-foreground text-[10px] font-bold tracking-wide text-background"
+                  className="pointer-events-none absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md bg-foreground text-[11px] font-bold tracking-wide text-background"
                 >
                   IND
                 </span>
@@ -228,12 +228,12 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
           </div>
 
           {/* Footer */}
-          <footer className="flex flex-col-reverse gap-2 border-t border-accent-strong/50 bg-accent/25 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
+          <footer className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-t border-accent-strong/50 bg-accent/25 px-5 py-3 sm:flex sm:justify-end sm:px-8 sm:py-4">
             <button
               type="button"
               onClick={close}
               disabled={pending}
-              className="inline-flex h-12 items-center justify-center rounded-full px-6 text-base font-medium text-muted transition-colors hover:bg-background/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent-strong disabled:opacity-50"
+              className="inline-flex h-12 items-center justify-center rounded-full px-4 text-base font-medium text-muted transition-colors hover:bg-background/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent-strong disabled:opacity-50 sm:px-6"
             >
               {f.cancel}
             </button>

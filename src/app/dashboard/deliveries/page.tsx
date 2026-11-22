@@ -64,15 +64,18 @@ async function DeliveriesContent() {
         <DeliveryFormProvider value={options && { options, storeName: selected.name, today }}>
         <SearchableTable
           testId="delivery-list"
+          stack="lg"
           labels={{ ...d.search, placeholder: dl.search }}
           columns={[
-            { label: dl.columns.delivery, className: "whitespace-nowrap" },
-            { label: dl.columns.shop, className: "min-w-[10rem]" },
-            { label: dl.columns.items, className: "min-w-[12rem]" },
-            { label: dl.columns.assigned, className: "min-w-[9rem]" },
-            { label: dl.columns.total, className: "whitespace-nowrap text-right" },
-            { label: dl.columns.status },
-            { label: dl.viewBill, srOnly: true, className: "w-px py-1.5 text-right" },
+            // Card (phones): shop · amount / #no · date · vehicle · person / items / status … View bill.
+            // Vehicle and person ride along in the first cell there, so the line wraps as plain text.
+            { label: dl.columns.delivery, card: "meta", className: "whitespace-nowrap" },
+            { label: dl.columns.shop, card: "title", className: "min-w-[7rem]" },
+            { label: dl.columns.items, card: "full", className: "min-w-[8.5rem]" },
+            { label: dl.columns.assigned, card: "hidden", className: "min-w-[7rem]" },
+            { label: dl.columns.total, card: "aside", className: "whitespace-nowrap text-right" },
+            { label: dl.columns.status, card: "foot" },
+            { label: dl.viewBill, srOnly: true, card: "foot", className: "w-px py-1.5 text-right" },
             { label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" },
           ]}
           rows={deliveries.map((row) => {
@@ -90,19 +93,38 @@ async function DeliveriesContent() {
                 row.scheduledFor,
               ].join(" "),
               cells: [
-                <span key="n" className="flex flex-col">
-                  <span className="font-medium tabular-nums">#{row.number}</span>
-                  <span className={`whitespace-nowrap text-xs ${late ? "font-medium text-red-700" : "text-muted"}`}>
+                <span key="n" className="flex flex-col rt-cards:block">
+                  <span className="font-medium tabular-nums rt-cards:text-foreground">#{row.number}</span>
+                  <span aria-hidden className="hidden rt-cards:inline">{"\u00a0· "}</span>
+                  <span className={`whitespace-nowrap text-xs rt-cards:text-[0.8125rem] ${late ? "font-medium text-red-700" : "text-muted"}`}>
                     {formatDay(locale, row.scheduledFor, today)}
                     {late && ` · ${d.home.myDay.late}`}
                   </span>
+                  {(row.vehicleNumber || row.assigneeName) && (
+                    // "·" sticks to the word before it (no-break space), so a wrap never starts a line with it.
+                    <span className="hidden rt-cards:inline">
+                      {row.vehicleNumber && (
+                        <>
+                          {"\u00a0· "}
+                          <span className="whitespace-nowrap">{formatVehicleNumber(row.vehicleNumber)}</span>
+                        </>
+                      )}
+                      {row.assigneeName && (
+                        <>
+                          {"\u00a0· "}
+                          <span className="whitespace-nowrap">{row.assigneeName}</span>
+                        </>
+                      )}
+                    </span>
+                  )}
                 </span>,
                 <span key="s" className="font-medium">
                   {row.shopName}
                 </span>,
-                <span key="i" className="flex flex-col">
-                  <span>{plural(row.items.length, dl.itemsCountOne, dl.itemsCount)}</span>
-                  <span className="line-clamp-1 text-xs text-muted" title={itemSummary}>
+                <span key="i" className="flex flex-col rt-cards:flex-row rt-cards:items-baseline rt-cards:gap-x-1.5">
+                  <span className="shrink-0">{plural(row.items.length, dl.itemsCountOne, dl.itemsCount)}</span>
+                  <span aria-hidden className="hidden text-muted rt-cards:inline">·</span>
+                  <span className="line-clamp-1 min-w-0 text-xs text-muted" title={itemSummary}>
                     {itemSummary}
                   </span>
                 </span>,
@@ -128,7 +150,7 @@ async function DeliveriesContent() {
                   href={`/dashboard/deliveries/${row.id}`}
                   data-testid="view-bill"
                   aria-label={`${dl.viewBill} #${row.number}`}
-                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent-strong/70 bg-white/70 px-3 text-sm font-medium transition hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-accent-strong"
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent-strong/70 bg-surface/70 px-3 text-sm font-medium transition hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-accent-strong"
                 >
                   <Icon name="receipt" className="h-4 w-4 text-brand" />
                   {dl.viewBill}

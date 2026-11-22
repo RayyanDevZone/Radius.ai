@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, numeric, pgTable, primaryKey, text, time, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { money, organizationId, tenantIndex, type IndexColumn } from "./tenant";
 
 /**
@@ -20,6 +20,12 @@ import { money, organizationId, tenantIndex, type IndexColumn } from "./tenant";
  * payment_qr is the business's payment (UPI) QR code image, shown on the
  * Profile page. Stored as a small data: URL (the browser resizes it before
  * upload; see src/lib/payment-qr.ts), so no object storage is needed.
+ *
+ * Settings (src/app/dashboard/settings): contact_email / address are the
+ * business's contact details; default_store_id is the store an owner lands
+ * on when no store is picked yet (it must belong to this org: checked in the
+ * action, and cleared if the store is deleted); notify_* are the owner's
+ * alert choices, sent to notify_channel.
  */
 export const organizationProfile = pgTable(
   "organization_profile",
@@ -29,13 +35,24 @@ export const organizationProfile = pgTable(
     whatsappNumber: text("whatsapp_number"),
     telegramChatId: text("telegram_chat_id"),
     paymentQr: text("payment_qr"),
+    contactEmail: text("contact_email"),
+    address: text("address"),
+    defaultStoreId: uuid("default_store_id").references(() => stores.id, { onDelete: "set null" }),
+    notifyChannel: text("notify_channel").notNull().default("whatsapp"),
+    notifyNewBill: boolean("notify_new_bill").notNull().default(false),
+    notifyLowStock: boolean("notify_low_stock").notNull().default(false),
+    notifyDeliveryStatus: boolean("notify_delivery_status").notNull().default(false),
+    notifyDailySummary: boolean("notify_daily_summary").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [uniqueIndex("organization_profile_business_phone_key").on(t.businessPhone)],
+  (t) => [
+    uniqueIndex("organization_profile_business_phone_key").on(t.businessPhone),
+    check("organization_profile_notify_channel_check", sql`${t.notifyChannel} in ('whatsapp', 'telegram')`),
+  ],
 );
 
 /**
@@ -52,6 +69,9 @@ export const stores = pgTable(
     address: text("address"),
     /** Optional firm / registration number (e.g. GSTIN), shown on the store card. */
     firmNumber: text("firm_number"),
+    /** Business hours (local time), set in Settings. Both or neither. */
+    opensAt: time("opens_at"),
+    closesAt: time("closes_at"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

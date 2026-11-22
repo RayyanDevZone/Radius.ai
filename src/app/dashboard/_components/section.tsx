@@ -30,17 +30,18 @@ export function SectionHeader({
   importAction?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-baseline gap-3">
-        <h1 id={id} className="text-3xl sm:text-4xl">
+    // The buttons stay on the right; on a narrow phone the count drops under the title instead.
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 id={id} className="text-3xl leading-tight sm:text-4xl">
           {title}
         </h1>
-        <span className="rounded-full bg-accent/60 px-3 py-1 text-sm text-muted" data-testid="section-count">
+        <span className="whitespace-nowrap rounded-full bg-accent/60 px-3 py-1 text-sm text-muted" data-testid="section-count">
           {count} {count === 1 ? countLabel.one : countLabel.other}
         </span>
       </div>
       {canAdd && (
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {importAction}
           {addAction ?? <AddButton label={addLabel} comingSoon={comingSoon} />}
         </div>
@@ -54,7 +55,7 @@ export function EmptyState({ title, hint, icon }: { title: string; hint?: string
   return (
     <div
       data-testid="empty-state"
-      className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-foreground/20 px-6 py-16 text-center"
+      className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-foreground/20 px-5 py-12 text-center sm:px-6 sm:py-16"
     >
       <span aria-hidden className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/60 text-brand">
         {icon}

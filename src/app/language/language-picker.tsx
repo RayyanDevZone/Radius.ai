@@ -3,12 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { InlineLoader } from "@/components/loader";
-import { LOCALE_COOKIE, type Locale } from "@/i18n/config";
-
-const LANGUAGES = [
-  { code: "en", native: "English", label: "English" },
-  { code: "hi", native: "हिन्दी", label: "Hindi" },
-] as const;
+import { LANGUAGES, saveLocale, type Locale } from "@/i18n/config";
 
 const delay = (s: number) => ({ animationDelay: `${s}s` });
 
@@ -28,8 +23,7 @@ export function LanguagePicker({
 
   function onContinue() {
     if (!selected) return;
-    // Remember the choice for a year; server code can read it via cookies().
-    document.cookie = `${LOCALE_COOKIE}=${selected}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    saveLocale(selected);
     startTransition(() => {
       router.push("/dashboard");
       router.refresh(); // re-render server components with the new language
@@ -66,7 +60,7 @@ export function LanguagePicker({
               </span>
               <span
                 aria-hidden
-                className={`absolute right-5 top-5 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] transition-all duration-300 ${
+                className={`absolute right-5 top-5 flex h-5 w-5 items-center justify-center rounded-full border text-[11px] transition-all duration-300 ${
                   isSelected
                     ? "border-foreground bg-foreground text-background"
                     : "border-accent-strong text-transparent"

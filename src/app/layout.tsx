@@ -7,6 +7,8 @@ import {
 } from "next/font/google";
 import { Suspense } from "react";
 import { RouteProgress } from "@/components/route-progress";
+import { ThemeSync } from "@/components/theme-sync";
+import { DEFAULT_THEME, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Headings: elegant editorial serif. Body: clean, highly legible sans.
@@ -36,18 +38,38 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
   preload: false,
 });
 
+const DESCRIPTION =
+  "Run your distribution business from one place: stock, deliveries, billing and payments.";
+
+// Icons (favicon.ico, icon.svg, apple-icon.png) and the share image
+// (opengraph-image.tsx) are file conventions in this folder; Next.js adds
+// their tags. X/Twitter inherits the Open Graph image.
 export const metadata: Metadata = {
   title: "Radius.ai",
-  description: "Radius.ai",
+  description: DESCRIPTION,
+  applicationName: "Radius.ai",
+  openGraph: {
+    type: "website",
+    siteName: "Radius.ai",
+    title: "Radius.ai",
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme={DEFAULT_THEME}
+      suppressHydrationWarning
       className={`${instrumentSerif.variable} ${inter.variable} ${tiroHindi.variable} ${notoSansDevanagari.variable} h-full antialiased`}
     >
+      <head>
+        {/* Applies the saved theme before the first paint (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
+        <ThemeSync />
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>

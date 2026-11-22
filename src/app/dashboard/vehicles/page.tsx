@@ -42,8 +42,9 @@ async function VehiclesContent() {
       ) : (
         <SearchableTable
           testId="vehicle-list"
+          stack="sm"
           labels={{ ...d.search, placeholder: v.search }}
-          columns={[{ label: v.columns.number }, { label: v.columns.type }, ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : [])]}
+          columns={[{ label: v.columns.number }, { label: v.columns.type, card: "aside" }, ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : [])]}
           rows={vehicles.map((row) => ({
             id: row.id,
             search: [row.number, v.types[row.type]].join(" "),

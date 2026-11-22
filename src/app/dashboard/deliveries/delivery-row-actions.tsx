@@ -183,7 +183,7 @@ function StatusDialog({
     >
       {to === "delivered" && (
         <div className="flex flex-col gap-4">
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-accent-strong/60 bg-white/60 px-4 py-3 text-sm font-medium">
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-accent-strong/60 bg-surface/60 px-4 py-3 text-sm font-medium">
             <input
               type="checkbox"
               checked={collect}

@@ -243,7 +243,7 @@ export function BillWizard({
             type="button"
             onClick={goBack}
             aria-label={b.back}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-accent-strong/60 bg-white/70 transition hover:bg-accent/60"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-accent-strong/60 bg-surface/70 transition hover:bg-accent/60"
           >
             <Icon name="arrowLeft" className="h-6 w-6" />
           </button>
@@ -413,10 +413,10 @@ function ShopStep({
                       type="button"
                       onClick={() => onChoose(s.id)}
                       aria-pressed={s.id === selectedId}
-                      className="flex w-full items-center gap-3 rounded-2xl border border-accent-strong/60 bg-white/80 p-4 text-left shadow-sm transition active:scale-[0.99] hover:border-foreground/40 aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand/30"
+                      className="flex w-full items-center gap-3 rounded-2xl border border-accent-strong/60 bg-surface/80 p-4 text-left shadow-sm transition active:scale-[0.99] hover:border-foreground/40 aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand/30"
                     >
-                      <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/70 text-brand">
-                        <Icon name="shop" className="h-6 w-6" />
+                      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/70 text-brand sm:h-12 sm:w-12">
+                        <Icon name="shop" className="h-5 w-5 sm:h-6 sm:w-6" />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-lg font-semibold leading-snug">{s.firmName}</span>
@@ -432,7 +432,7 @@ function ShopStep({
                           </span>
                         )}
                       </span>
-                      <Icon name="arrowRight" className="h-5 w-5 text-muted" />
+                      <Icon name="arrowRight" className="h-5 w-5 shrink-0 text-muted" />
                     </button>
                   </li>
                 );
@@ -459,7 +459,7 @@ function ChosenShop({ b, shop, money, onChange }: { b: B; shop: BillShop; money:
           {owes > 0 && ` · ${fill(b.shop.owes, { amount: money(shop.balance) })}`}
         </p>
       </div>
-      <button type="button" onClick={onChange} className="h-10 shrink-0 rounded-xl bg-background px-3 text-sm font-medium transition hover:bg-white">
+      <button type="button" onClick={onChange} className="h-10 shrink-0 rounded-xl bg-background px-3 text-sm font-medium transition hover:bg-surface">
         {b.change}
       </button>
     </div>
@@ -523,7 +523,7 @@ function ProductStep({
                   <li
                     key={p.id}
                     data-selected={selected || undefined}
-                    className={`rounded-2xl border bg-white/80 shadow-sm transition ${selected ? "border-brand ring-2 ring-brand/25" : "border-accent-strong/60"}`}
+                    className={`rounded-2xl border bg-surface/80 shadow-sm transition ${selected ? "border-brand ring-2 ring-brand/25" : "border-accent-strong/60"}`}
                   >
                     {!selected ? (
                       <button type="button" onClick={() => onAdd(p.id)} className="flex w-full items-center gap-3 p-4 text-left active:scale-[0.99]">
@@ -684,7 +684,7 @@ function PaymentStep({
   return (
     <section aria-labelledby="bill-payment-title" className="flex flex-col gap-5">
       {/* Bill summary */}
-      <div className="rounded-2xl border border-accent-strong/60 bg-white/80 p-4 shadow-sm">
+      <div className="rounded-2xl border border-accent-strong/60 bg-surface/80 p-4 shadow-sm">
         <ul className="flex flex-col gap-2 text-sm" data-testid="bill-summary">
           {lines.map(({ product, quantity }) => (
             <li key={product.id} className="flex items-baseline justify-between gap-3">
@@ -717,7 +717,7 @@ function PaymentStep({
               type="button"
               onClick={() => onOldOpen(true)}
               data-testid="bill-old-add"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent-strong/80 bg-white px-3 text-sm font-medium text-brand transition hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-accent-strong"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent-strong/80 bg-surface px-3 text-sm font-medium text-brand transition hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-accent-strong"
             >
               <Icon name="plus" className="h-4 w-4" />
               {p.oldAdd}
@@ -757,7 +757,7 @@ function PaymentStep({
                   aria-invalid={oldError ? true : undefined}
                   aria-describedby={`${uid}-old-hint`}
                   data-testid="bill-old-amount"
-                  className="h-12 w-full rounded-xl border border-accent-strong/80 bg-white pl-8 pr-3 text-xl font-semibold tabular-nums outline-none transition focus:border-foreground focus:ring-4 focus:ring-accent/70 aria-invalid:border-red-600"
+                  className="h-12 w-full rounded-xl border border-accent-strong/80 bg-surface pl-8 pr-3 text-xl font-semibold tabular-nums outline-none transition focus:border-foreground focus:ring-4 focus:ring-accent/70 aria-invalid:border-red-600"
                 />
               </div>
               <button
@@ -833,7 +833,7 @@ function PaymentStep({
               aria-invalid={amountError ? true : undefined}
               aria-describedby={amountError ? `${uid}-amount-error` : undefined}
               data-testid="bill-paid-amount"
-              className="h-16 w-full rounded-2xl border border-accent-strong/80 bg-white/80 pl-11 pr-4 text-3xl font-semibold tabular-nums outline-none transition focus:border-foreground focus:ring-4 focus:ring-accent/70 aria-invalid:border-red-600"
+              className="h-16 w-full rounded-2xl border border-accent-strong/80 bg-surface/80 pl-11 pr-4 text-3xl font-semibold tabular-nums outline-none transition focus:border-foreground focus:ring-4 focus:ring-accent/70 aria-invalid:border-red-600"
             />
           </div>
           {amountError && (
@@ -857,7 +857,7 @@ function PaymentStep({
 
       {/* Payment QR with the amount to pay */}
       {showQr && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-accent-strong/60 bg-white/80 p-4 text-center shadow-sm" data-testid="bill-payment-qr">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-accent-strong/60 bg-surface/80 p-4 text-center shadow-sm" data-testid="bill-payment-qr">
           {paymentQr ? (
             <>
               <p className="text-base font-medium">{p.qrTitle}</p>
@@ -925,7 +925,7 @@ function ChoiceTile({
       onClick={onClick}
       className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-2 text-center transition active:scale-[0.98] ${
         small ? "min-h-14 flex-row py-2" : "min-h-28 py-3"
-      } ${checked ? "border-foreground bg-foreground text-background shadow-[0_10px_24px_-14px_rgba(31,58,43,0.8)]" : "border-accent-strong/60 bg-white/80 hover:border-foreground/40"}`}
+      } ${checked ? "border-foreground bg-foreground text-background shadow-[0_10px_24px_-14px_rgba(31,58,43,0.8)]" : "border-accent-strong/60 bg-surface/80 hover:border-foreground/40"}`}
     >
       <Icon name={icon} className={small ? "h-5 w-5" : "h-7 w-7"} />
       <span className={`font-semibold leading-tight ${small ? "text-base" : "text-base sm:text-lg"}`}>{title}</span>
@@ -983,7 +983,7 @@ function DoneScreen({ b, done, money, onAgain }: { b: B; done: Done; money: (v: 
           <Icon name="receipt" className="h-5 w-5" />
           {b.done.newBill}
         </button>
-        <Link href="/dashboard" className="flex h-14 w-full items-center justify-center rounded-full border border-accent-strong/70 bg-white/70 text-lg font-medium transition hover:bg-accent/50">
+        <Link href="/dashboard" className="flex h-14 w-full items-center justify-center rounded-full border border-accent-strong/70 bg-surface/70 text-lg font-medium transition hover:bg-accent/50">
           {b.done.home}
         </Link>
       </div>
@@ -1023,7 +1023,7 @@ function BigSearch({
         aria-label={placeholder}
         enterKeyHint="search"
         data-testid={testId}
-        className="h-14 w-full rounded-2xl border border-accent-strong/80 bg-white/80 pl-12 pr-12 text-lg shadow-sm outline-none transition placeholder:text-base placeholder:text-muted focus:border-foreground focus:ring-4 focus:ring-accent/70 [&::-webkit-search-cancel-button]:hidden"
+        className="h-14 w-full rounded-2xl border border-accent-strong/80 bg-surface/80 pl-12 pr-12 text-lg shadow-sm outline-none transition placeholder:text-base placeholder:text-muted focus:border-foreground focus:ring-4 focus:ring-accent/70 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

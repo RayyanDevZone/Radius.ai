@@ -47,7 +47,7 @@ async function LedgerContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <a
             href={`tel:${ledger.shop.mobile}`}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-accent-strong/70 bg-white/70 px-4 text-sm font-medium transition hover:bg-accent/50"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-accent-strong/70 bg-surface/70 px-4 text-sm font-medium transition hover:bg-accent/50"
           >
             <Icon name="phone" className="h-4 w-4" />
             <span className="tabular-nums">{ledger.shop.mobile}</span>
@@ -56,20 +56,20 @@ async function LedgerContent({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="ledger-totals">
-        <div className="col-span-2 flex flex-col gap-1 rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm sm:col-span-1">
+        <div className="col-span-2 flex flex-col gap-1 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm sm:col-span-1">
           <dt className="text-sm text-muted">{balance < 0 ? l.advance : l.balance}</dt>
           <dd className={`text-3xl font-semibold tabular-nums ${balance > 0 ? "text-amber-800" : "text-brand"}`} data-testid="ledger-balance">
             {balance === 0 ? l.settled : money(String(Math.abs(balance)))}
           </dd>
         </div>
-        <div className="flex flex-col gap-1 rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm">
+        <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm">
           <dt className="text-sm text-muted">{l.billed}</dt>
-          <dd className="text-xl font-semibold tabular-nums">{money(ledger.billed)}</dd>
+          <dd className="break-words text-lg font-semibold tabular-nums sm:text-xl">{money(ledger.billed)}</dd>
           <dd className="text-xs text-muted">{plural(ledger.bills, l.billsOne, l.bills)}</dd>
         </div>
-        <div className="flex flex-col gap-1 rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm">
+        <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm">
           <dt className="text-sm text-muted">{l.paid}</dt>
-          <dd className="text-xl font-semibold tabular-nums">{money(ledger.paid)}</dd>
+          <dd className="break-words text-lg font-semibold tabular-nums sm:text-xl">{money(ledger.paid)}</dd>
         </div>
       </dl>
 
@@ -108,8 +108,10 @@ function LedgerRow({
   const l = d.ledger;
   const methods = d.payments.methods;
   const after = Number(e.balance);
+  // Right-hand column from 640px; on phones it wraps to a full-width footer
+  // line, so the entry's own text keeps the card's width.
   const balanceCell = (
-    <div className="flex flex-col items-end">
+    <div className="flex basis-full items-baseline justify-between gap-3 border-t border-foreground/10 pt-2.5 sm:basis-auto sm:flex-col sm:items-end sm:justify-start sm:gap-0 sm:border-0 sm:pt-0">
       <span className="text-xs text-muted">{l.balanceAfter}</span>
       <span className={`font-semibold tabular-nums ${after > 0 ? "text-amber-800" : "text-brand"}`}>{money(e.balance)}</span>
     </div>
@@ -117,7 +119,7 @@ function LedgerRow({
 
   if (e.kind === "payment") {
     return (
-      <li className="flex items-center gap-3 rounded-2xl border border-accent-strong/40 bg-accent/25 p-4" data-kind="payment">
+      <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent-strong/40 bg-accent/25 p-4" data-kind="payment">
         <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-brand">
           <Icon name="wallet" className="h-5 w-5" />
         </span>
@@ -138,8 +140,8 @@ function LedgerRow({
 
   const due = toPaise(e.total) - toPaise(e.paid);
   return (
-    <li className="rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm" data-kind="bill">
-      <div className="flex items-start gap-3">
+    <li className="rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm" data-kind="bill">
+      <div className="flex flex-wrap items-start gap-3">
         <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/70 text-brand">
           <Icon name="receipt" className="h-5 w-5" />
         </span>

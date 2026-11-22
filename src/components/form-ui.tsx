@@ -29,7 +29,7 @@ function AuthTabs({ active, signInLabel, signUpLabel }: AuthTabsProps) {
             key={tab.key}
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
-            className={`rounded-full px-4 py-2.5 text-center text-sm font-medium transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong ${
+            className={`whitespace-nowrap rounded-full px-2 py-2.5 text-center text-sm font-medium transition-all duration-300 sm:px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong ${
               isActive
                 ? "bg-foreground text-background shadow-[0_6px_18px_-8px_rgba(31,58,43,0.6)]"
                 : "text-muted hover:bg-background/70 hover:text-foreground"
@@ -68,19 +68,19 @@ export function AuthShell({
     <main lang={lang} className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:py-14">
       <div
         aria-hidden
-        className="animate-breathe pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] rounded-full bg-accent blur-3xl"
+        className="animate-breathe pointer-events-none absolute left-1/2 top-1/2 h-[360px] w-[360px] rounded-full bg-accent blur-3xl sm:h-[520px] sm:w-[520px]"
       />
       <div className="relative flex w-full max-w-md flex-col items-center gap-6">
         <Link href="/" lang="en" aria-label="Radius.ai" className="animate-fade-up font-serif text-4xl tracking-tight" style={delay(0)}>
           Radius<span className="text-shimmer italic">.ai</span>
         </Link>
         <div
-          className="animate-fade-up w-full rounded-3xl border border-accent-strong/70 bg-background/75 p-6 shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop-blur-md sm:p-8"
+          className="animate-fade-up w-full rounded-3xl border border-accent-strong/70 bg-background/75 p-5 shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop-blur-md sm:p-8"
           style={delay(0.1)}
         >
           {tabs && <AuthTabs {...tabs} />}
           <header className="mb-6 flex flex-col gap-2">
-            <h1 className="text-4xl leading-tight">{title}</h1>
+            <h1 className="text-[2rem] leading-tight sm:text-4xl">{title}</h1>
             {subtitle && <p className="text-sm leading-6 text-muted">{subtitle}</p>}
           </header>
           {children}

@@ -179,7 +179,7 @@ function Picker({
                   >
                     <span className="min-w-0 flex-1 truncate">{s.name}</span>
                     {isCurrent && (
-                      <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[10px] text-background">
+                      <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] text-background">
                         ✓
                       </span>
                     )}

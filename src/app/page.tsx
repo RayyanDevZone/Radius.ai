@@ -69,7 +69,7 @@ export default function Home() {
       {/* soft, slowly breathing green glow behind the headline */}
       <div
         aria-hidden
-        className="animate-breathe pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] rounded-full bg-accent blur-3xl"
+        className="animate-breathe pointer-events-none absolute left-1/2 top-1/2 h-[360px] w-[360px] rounded-full bg-accent blur-3xl sm:h-[520px] sm:w-[520px]"
       />
 
       <Hero />

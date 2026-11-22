@@ -50,7 +50,7 @@ async function Frame({ children }: { children: React.ReactNode }) {
 function FrameSkeleton() {
   return (
     <div aria-busy className="flex min-h-dvh flex-col">
-      <div className="h-16 border-b border-foreground/10" />
+      <div className="h-14 border-b border-foreground/10 lg:h-16" />
       <PageLoader />
     </div>
   );

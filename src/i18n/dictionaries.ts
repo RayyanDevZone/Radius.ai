@@ -152,7 +152,24 @@ const en = {
       manage: "Manage stores",
       selected: "Selected",
     },
-    settings: { title: "Settings", intro: "Settings for your account and business will appear here." },
+    settings: {
+      title: "Settings",
+      intro: "Choose how Radius looks and works for you.",
+      appearance: {
+        title: "Appearance",
+        hint: "Saved on this device.",
+        light: "Light",
+        lightHint: "Bright, for daytime",
+        dark: "Dark",
+        darkHint: "Easy on the eyes at night",
+        system: "System",
+        systemHint: "Match this device",
+      },
+      language: {
+        title: "Language",
+        hint: "The language Radius uses on this device.",
+      },
+    },
     profile: {
       title: "Profile",
       details: "Your details",
@@ -1065,7 +1082,24 @@ const hi: Dictionary = {
       manage: "स्टोर प्रबंधित करें",
       selected: "चुना गया",
     },
-    settings: { title: "सेटिंग्स", intro: "आपके खाते और व्यवसाय की सेटिंग्स यहाँ दिखेंगी।" },
+    settings: {
+      title: "सेटिंग्स",
+      intro: "चुनें कि Radius आपके लिए कैसा दिखे और काम करे।",
+      appearance: {
+        title: "रूप-रंग",
+        hint: "इस डिवाइस पर सहेजा जाता है।",
+        light: "लाइट",
+        lightHint: "दिन के लिए, चमकदार",
+        dark: "डार्क",
+        darkHint: "रात में आँखों के लिए आरामदायक",
+        system: "सिस्टम",
+        systemHint: "इस डिवाइस के अनुसार",
+      },
+      language: {
+        title: "भाषा",
+        hint: "इस डिवाइस पर Radius किस भाषा में दिखे।",
+      },
+    },
     profile: {
       title: "प्रोफ़ाइल",
       details: "आपकी जानकारी",

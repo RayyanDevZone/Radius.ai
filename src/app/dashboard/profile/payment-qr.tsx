@@ -89,7 +89,7 @@ export function PaymentQr({ qr, canEdit, t }: { qr: string | null; canEdit: bool
     "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-accent-strong/60 bg-white/70 shadow-sm" data-testid="payment-qr">
+    <div className="overflow-hidden rounded-2xl border border-accent-strong/60 bg-surface/70 shadow-sm" data-testid="payment-qr">
       <h2 className="border-b border-foreground/10 px-5 py-3 font-sans text-xs font-medium uppercase tracking-[0.15em] text-muted sm:px-6">
         {t.title}
       </h2>

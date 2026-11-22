@@ -107,8 +107,9 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
   return (
     <div lang={lang} className="flex min-h-dvh flex-col">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-foreground/10 bg-background/90 px-3 backdrop-blur sm:px-5">
-        <div className="flex items-center gap-2">
+      {/* 56px on phones, 64px from lg (the drawer offsets below match). */}
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-foreground/10 bg-background/90 px-2 backdrop-blur sm:px-5 lg:h-16">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={toggle}
@@ -152,7 +153,7 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
             type="button"
             aria-label={t.closeMenu}
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 top-16 z-20 bg-foreground/30 lg:hidden"
+            className="fixed inset-0 top-14 z-20 bg-foreground/30 lg:hidden"
           />
         )}
 
@@ -171,7 +172,7 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
         >
           <div
             className={[
-              "fixed bottom-0 left-0 top-16 z-30 flex w-72 max-w-[85vw] flex-col gap-1 overflow-x-hidden overflow-y-auto scrollbar-none border-r border-foreground/10 bg-background p-3 shadow-2xl transition-[transform,visibility] duration-300 ease-out",
+              "fixed bottom-0 left-0 top-14 z-30 flex w-72 max-w-[85vw] flex-col gap-1 overflow-x-hidden overflow-y-auto scrollbar-none border-r border-foreground/10 bg-background p-3 shadow-2xl transition-[transform,visibility] duration-300 ease-out",
               mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full",
               "lg:visible lg:absolute lg:inset-y-0 lg:top-0 lg:z-auto lg:max-w-none lg:translate-x-0 lg:p-2 lg:shadow-none lg:transition-[width]",
               desktopOpen ? "lg:w-64" : "lg:w-16",

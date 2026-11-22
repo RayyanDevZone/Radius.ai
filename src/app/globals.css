@@ -7,6 +7,70 @@
   --accent-strong: #8fcf9f;
   --muted: #5b6f62;
   --brand: #2f7d52; /* mid green for icons/text; 4.7:1 on --background */
+  --surface: #ffffff; /* cards, inputs, chips */
+  color-scheme: light;
+}
+
+/* ---------- Dark theme ----------
+   `data-theme` on <html> is set from the "theme" cookie before paint
+   (src/lib/theme.ts). "system" follows the device setting. Screen only:
+   printed bills stay light. The status-colour overrides keep Tailwind's
+   red / amber / sky tints readable on the dark background (light text,
+   dark tinted fills) without touching every component. */
+@media screen {
+  :root[data-theme="dark"] {
+    --background: #0f1a14;
+    --foreground: #e3eee6;
+    --accent: #1f3a2b;
+    --accent-strong: #3d7552;
+    --muted: #9cb2a4;
+    --brand: #6fcf97;
+    --surface: #16261d;
+    color-scheme: dark;
+
+    --color-red-50: #2b1517;
+    --color-red-100: #3b1a1d;
+    --color-red-200: #5c2428;
+    --color-red-300: #7f2f34;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-red-900: #fee2e2;
+    --color-amber-50: #2a2010;
+    --color-amber-100: #3a2b10;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-amber-950: #fef3c7;
+    --color-sky-100: #10283a;
+    --color-sky-900: #bae6fd;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --background: #0f1a14;
+    --foreground: #e3eee6;
+    --accent: #1f3a2b;
+    --accent-strong: #3d7552;
+    --muted: #9cb2a4;
+    --brand: #6fcf97;
+    --surface: #16261d;
+    color-scheme: dark;
+
+    --color-red-50: #2b1517;
+    --color-red-100: #3b1a1d;
+    --color-red-200: #5c2428;
+    --color-red-300: #7f2f34;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-red-900: #fee2e2;
+    --color-amber-50: #2a2010;
+    --color-amber-100: #3a2b10;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-amber-950: #fef3c7;
+    --color-sky-100: #10283a;
+    --color-sky-900: #bae6fd;
+  }
 }
 
 @theme inline {
@@ -16,6 +80,7 @@
   --color-accent-strong: var(--accent-strong);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
+  --color-surface: var(--surface);
   --font-sans: var(--font-inter), var(--font-noto-devanagari), system-ui, sans-serif;
   --font-serif: var(--font-instrument-serif), var(--font-tiro-hindi), Georgia, serif;
 }
@@ -27,11 +92,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-serif);
-  font-weight: 400;
+/* In the base layer so a utility on the heading (e.g. font-sans) can override it. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
 }
 
 /* ---------- Hero animations ---------- */
@@ -420,5 +488,253 @@ h3 {
   -ms-overflow-style: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* ---------- Phones: no sideways page scroll, no text inflation ---------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Safety net only (layouts are built to fit): a stray wide element never
+   makes the whole page pan sideways. `clip` (not `hidden`) keeps sticky
+   headers working. */
+body {
+  overflow-x: clip;
+}
+
+/* ---------- Responsive data tables (SearchableTable) ----------
+   One table, two layouts. The wrapper (.rt-wrap) is a size container named
+   "rt"; when it is too narrow for the columns, every row becomes a compact
+   card. Each cell's data-cell (from the column's `card` option) places it:
+
+     title  · aside · ⋮actions        line 1 (aside = the key number, right)
+     meta · meta · meta               small muted line, "·" between
+     field   field   (field …)        labelled (data-label), 2–4 per line
+     full                             own line, no label
+     foot                    foot     last line, spread apart
+
+   data-stack on the wrapper picks the switch point: "sm" below 40rem, "md"
+   below 48rem, "lg" below 59.5rem (952px: still a table beside the open
+   side menu on a 1280px screen). Pick the first level wider than the
+   table's narrowest width (all columns at min-content), so table mode never
+   scrolls. It works on the container, not the viewport, so an open side menu
+   counts too. The variant is usable as a class: `rt-cards:flex-row`. */
+@custom-variant rt-cards {
+  @container rt (width < 40rem) {
+    [data-stack="sm"] & {
+      @slot;
+    }
+  }
+  @container rt (width < 48rem) {
+    [data-stack="md"] & {
+      @slot;
+    }
+  }
+  @container rt (width < 59.5rem) {
+    [data-stack="lg"] & {
+      @slot;
+    }
+  }
+}
+
+.rt-wrap {
+  container: rt / inline-size;
+  /* Keeps absolutely positioned bits (sr-only labels) inside the scroll box;
+     without it they escape and widen the whole page. */
+  position: relative;
+}
+
+/* An empty cell (the page passed null) reads as a muted dash in the table. */
+.rt td:empty::after {
+  content: "—";
+  color: var(--muted);
+}
+
+/* Plain CSS (outside Tailwind's layers) on purpose: in card mode it beats the
+   columns' table-only utilities (text-right, whitespace-nowrap, min-w-[…],
+   w-14, px-4, …) without every page having to undo them. */
+.rt {
+  @variant rt-cards {
+    display: block;
+
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    & tbody {
+      display: block;
+    }
+
+    /* Flex lines, not a grid: inline meta items need to flow. Spacing comes
+       from each part's top margin, so the zero-height line breaks add none. */
+    & tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      column-gap: 1rem;
+      padding: 0.875rem 1rem;
+    }
+
+    /* Line breaks after line 1 and after the meta line. */
+    & tr::before,
+    & tr::after {
+      content: "";
+      flex-basis: 100%;
+      height: 0;
+    }
+    & tr::before {
+      order: 3;
+    }
+    & tr::after {
+      order: 5;
+    }
+
+    & td {
+      display: block;
+      flex: 0 0 auto;
+      min-width: 0;
+      width: auto;
+      padding: 0;
+      text-align: start;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & td[data-cell="title"] {
+      order: 0;
+      flex: 1 1 0;
+      align-self: center;
+      font-size: 0.9375rem;
+    }
+
+    & td[data-cell="aside"] {
+      order: 1;
+      align-self: center;
+      max-width: 50%;
+      text-align: end;
+      font-size: 0.9375rem;
+    }
+
+    & td[data-cell="actions"] {
+      order: 2;
+      align-self: center;
+      /* The ⋮ button's own padding already spaces it. */
+      margin: -0.25rem -0.5rem -0.25rem -0.5rem;
+    }
+
+    & td[data-cell="meta"] {
+      order: 4;
+      /* Keeps the "·" and the cell's content on one row; may shrink, so a
+         long one wraps inside the card instead of widening it. */
+      display: flex;
+      flex: 0 1 auto;
+      align-items: baseline;
+      margin-top: 0.375rem;
+      font-size: 0.8125rem;
+      line-height: 1.25rem;
+      color: var(--muted);
+    }
+    & td[data-cell="meta"]:empty {
+      display: none;
+    }
+    & td[data-cell="meta"]:not(:empty) ~ td[data-cell="meta"]:not(:empty)::before {
+      content: "·";
+      margin: 0 0.375rem 0 -0.625rem;
+    }
+
+    /* Labelled fields (no data-cell): 2 per line, 3 from 32rem, 4 from 46rem. */
+    & td:not([data-cell]) {
+      order: 6;
+      margin-top: 0.75rem;
+      flex-basis: calc((100% - 1rem) / 2);
+    }
+    @container rt (width >= 32rem) {
+      & td:not([data-cell]) {
+        flex-basis: calc((100% - 2rem) / 3);
+      }
+    }
+    @container rt (width >= 46rem) {
+      & td:not([data-cell]) {
+        flex-basis: calc((100% - 3rem) / 4);
+      }
+    }
+    & td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.125rem;
+      font-size: 0.6875rem;
+      line-height: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    & td[data-cell="full"] {
+      order: 7;
+      margin-top: 0.625rem;
+      flex-basis: 100%;
+    }
+
+    /* Put foot cells after a full-width line (or none), so they start a line. */
+    & td[data-cell="foot"] {
+      order: 8;
+      align-self: center;
+      margin-top: 0.75rem;
+    }
+    & td[data-cell="foot"] ~ td[data-cell="foot"] {
+      margin-left: auto;
+    }
+
+    & td[data-cell="hidden"] {
+      display: none;
+    }
+  }
+}
+
+/* ---------- Dialogs: bottom sheet on phones ----------
+   Add `dialog-sheet` to a modal <dialog>. Below 640px it docks to the bottom
+   edge at full width (rounded top, slides up); from 640px it stays the
+   centred card its own classes describe. Unlayered so it overrides those. */
+@media (width < 40rem) {
+  dialog.dialog-sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 1.5rem);
+    border-bottom-width: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  dialog.dialog-sheet[open] {
+    animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* The inner form/body caps its own height for the centred card; a sheet
+     may use nearly the full screen. */
+  dialog.dialog-sheet > form,
+  dialog.dialog-sheet > div {
+    max-height: calc(100dvh - 1.5rem);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.dialog-sheet[open] {
+    animation: none;
   }
 }

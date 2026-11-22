@@ -39,7 +39,7 @@ async function StoresContent() {
             node: (
               <li
                 aria-current={s.id === selected?.id ? "true" : undefined}
-                className="flex flex-col gap-3 rounded-2xl border border-accent-strong/60 bg-white/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md aria-[current=true]:border-foreground aria-[current=true]:ring-2 aria-[current=true]:ring-accent-strong/60"
+                className="flex flex-col gap-3 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm transition sm:p-5 hover:-translate-y-0.5 hover:shadow-md aria-[current=true]:border-foreground aria-[current=true]:ring-2 aria-[current=true]:ring-accent-strong/60"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/70 text-brand">

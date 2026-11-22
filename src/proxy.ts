@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isLocale, LOCALE_COOKIE } from "@/i18n/config";
 import { auth } from "@/lib/auth/server";
 
 /**
@@ -8,6 +9,8 @@ import { auth } from "@/lib/auth/server";
  *   /dashboard and everything under it, plus /onboarding. Logged-out users go
  *   to /login.
  * - Signed-in users opening /login or /signup are sent to /dashboard.
+ * - The language step (/language) is first-run only: once a language has been
+ *   chosen it is skipped, and the language is changed in Settings instead.
  */
 const PUBLIC_ROUTES = ["/", "/language", "/login", "/signup", "/api/health", "/api/me"];
 // Pages that signed-in users shouldn't see.
@@ -26,6 +29,14 @@ function withCookies(target: NextResponse, source: Response) {
 }
 
 export default async function proxy(request: NextRequest) {
+  if (
+    request.method === "GET" &&
+    request.nextUrl.pathname === "/language" &&
+    isLocale(request.cookies.get(LOCALE_COOKIE)?.value)
+  ) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
   // Only real page loads/navigations. Server action POSTs to /login or
   // /signup must not be redirected: their re-render still carries the old
   // cookies, so a redirect would drop the action's result.
@@ -40,6 +51,9 @@ export default async function proxy(request: NextRequest) {
   return protect(request);
 }
 
+// Static assets and the app/ metadata images (favicon, icon.svg, apple-icon,
+// opengraph-image) skip the proxy: browsers and link-preview crawlers fetch
+// them without a session, and a redirect to /login would break them.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image).*)"],
 };

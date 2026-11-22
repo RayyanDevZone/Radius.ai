@@ -206,7 +206,7 @@ export function ImportDialog({
         aria-label={label}
         title={label}
         data-testid="import-file"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-accent-strong/60 bg-white/70 text-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-accent-strong/60 bg-surface/70 text-foreground shadow-sm transition hover:-translate-y-0.5 hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z" />
@@ -226,7 +226,7 @@ export function ImportDialog({
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-accent-strong/70 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
+        className="dialog-sheet m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-accent-strong/70 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
       >
         <form
           noValidate
@@ -235,11 +235,11 @@ export function ImportDialog({
             if (state.step === "map") onContinue();
             else void onImport();
           }}
-          className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-6 sm:p-8"
+          className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 sm:p-8"
         >
           <header className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <h2 id={`${uid}-title`} className="text-3xl leading-tight">
+              <h2 id={`${uid}-title`} className="text-[1.75rem] leading-tight sm:text-3xl">
                 {title}
               </h2>
               {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
@@ -259,7 +259,7 @@ export function ImportDialog({
 
           {(state.step === "idle" || state.step === "reading") && (
             <>
-              <ul className="flex flex-col gap-1.5 rounded-2xl border border-accent-strong/50 bg-white/60 p-4 text-sm">
+              <ul className="flex flex-col gap-1.5 rounded-2xl border border-accent-strong/50 bg-surface/60 p-4 text-sm">
                 {columns.map((c) => (
                   <li key={c.field} className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-medium">{c.header}</span>
@@ -286,7 +286,7 @@ export function ImportDialog({
           )}
 
           {state.step === "map" && sheet && (
-            <ul className="flex flex-col divide-y divide-accent-strong/40 rounded-2xl border border-accent-strong/50 bg-white/60 text-sm" data-testid="import-mapping">
+            <ul className="flex flex-col divide-y divide-accent-strong/40 rounded-2xl border border-accent-strong/50 bg-surface/60 text-sm" data-testid="import-mapping">
               {columns.map((c) => {
                 const value = sheet.mapping[c.field];
                 const unset = value == null;
@@ -309,7 +309,7 @@ export function ImportDialog({
                       onChange={(e) => setColumn(c.field, e.target.value)}
                       aria-invalid={c.required && unset ? true : undefined}
                       data-testid={`map-${c.field}`}
-                      className={`h-11 w-full rounded-xl border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-accent-strong sm:w-60 ${
+                      className={`h-11 w-full rounded-xl border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-accent-strong sm:w-60 sm:text-sm ${
                         c.required && unset ? "border-red-300" : "border-accent-strong/60"
                       }`}
                     >

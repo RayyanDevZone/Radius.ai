@@ -134,12 +134,12 @@ export function AddEmployeeDialog({
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-accent-strong/70 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
+        className="dialog-sheet m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-accent-strong/70 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
       >
-        <form ref={formRef} method="post" onSubmit={onSubmit} noValidate className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-6 sm:p-8">
+        <form ref={formRef} method="post" onSubmit={onSubmit} noValidate className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 sm:p-8">
           <header className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <h2 id={`${uid}-title`} className="text-3xl leading-tight">
+              <h2 id={`${uid}-title`} className="text-[1.75rem] leading-tight sm:text-3xl">
                 {isEdit ? t.manage.editTitle : f.title}
               </h2>
               <p className="text-sm text-muted">{isEdit ? t.manage.editSubtitle : f.subtitle}</p>
@@ -213,12 +213,12 @@ export function AddEmployeeDialog({
 
           <FormError message={error} />
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:flex">
             <button
               type="button"
               onClick={close}
               disabled={pending}
-              className="mt-1 inline-flex h-12 items-center justify-center rounded-full px-6 text-base font-medium text-muted transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent-strong disabled:opacity-50 sm:w-auto"
+              className="mt-1 inline-flex h-12 items-center justify-center rounded-full px-4 text-base sm:px-6 font-medium text-muted transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent-strong disabled:opacity-50 sm:w-auto"
             >
               {f.cancel}
             </button>

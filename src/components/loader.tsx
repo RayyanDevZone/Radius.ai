@@ -52,14 +52,16 @@ export function InlineLoader({ className = "" }: { className?: string }) {
   );
 }
 
-/** Centred radar with a shimmering caption; drop-in Suspense fallback. */
-export function PageLoader({ label = "Loading", fullScreen = false }: { label?: string; fullScreen?: boolean }) {
+/** Radar with a shimmering caption, pinned to the centre of the viewport
+ *  (regardless of where it's rendered); drop-in Suspense fallback.
+ *  Clicks pass through so the top bar / drawer stay usable while loading. */
+export function PageLoader({ label = "Loading" }: { label?: string; fullScreen?: boolean }) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-busy
-      className={`flex w-full flex-col items-center justify-center gap-6 ${fullScreen ? "min-h-dvh flex-1" : "min-h-[55vh]"}`}
+      className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center gap-6"
     >
       <RadarLoader />
       <p className="loader-caption text-sm font-medium tracking-[0.25em] uppercase">

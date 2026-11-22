@@ -183,7 +183,7 @@ export function BillReceiptScreen({
             rel="noopener noreferrer"
             onClick={sendWhatsApp}
             data-testid="bill-whatsapp"
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-accent-strong/70 bg-white/70 text-base font-medium transition hover:bg-accent/50"
+            className="flex h-12 items-center justify-center gap-2 rounded-full border border-accent-strong/70 bg-surface/70 text-base font-medium transition hover:bg-accent/50"
           >
             <WhatsAppIcon />
             {t.whatsapp}
@@ -194,7 +194,7 @@ export function BillReceiptScreen({
             disabled={!file}
             aria-busy={!file || undefined}
             data-testid="bill-download"
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-accent-strong/70 bg-white/70 text-base font-medium transition hover:bg-accent/50 disabled:opacity-50"
+            className="flex h-12 items-center justify-center gap-2 rounded-full border border-accent-strong/70 bg-surface/70 text-base font-medium transition hover:bg-accent/50 disabled:opacity-50"
           >
             <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
@@ -258,7 +258,7 @@ function ReceiptCard({
           ))}
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-accent-strong">{v.heading}</p>
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-accent-strong">{v.heading}</p>
           <p className="font-serif text-3xl">#{v.number}</p>
         </div>
       </div>
@@ -267,7 +267,7 @@ function ReceiptCard({
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
           {v.meta.map((m) => (
             <div key={m.label} className="min-w-0">
-              <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted">{m.label}</dt>
+              <dt className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted">{m.label}</dt>
               {/* Wraps instead of truncating, so the time is never cut off on a phone. */}
               <dd className="break-words font-semibold leading-snug">{m.value}</dd>
             </div>
@@ -284,7 +284,7 @@ function ReceiptCard({
         )}
 
         <div className="border-t border-foreground/10 pt-4">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-brand">{v.billTo.label}</p>
+          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-brand">{v.billTo.label}</p>
           <p className="mt-1 text-xl font-semibold">{v.billTo.name}</p>
           {v.billTo.lines.map((l) => (
             <p key={l} className="text-sm text-muted">
@@ -295,7 +295,7 @@ function ReceiptCard({
 
         {/* Items */}
         <div>
-          <div className="flex justify-between rounded-xl bg-accent/70 px-3 py-2 text-[0.65rem] font-bold uppercase tracking-[0.12em]">
+          <div className="flex justify-between rounded-xl bg-accent/70 px-3 py-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em]">
             <span>
               {v.columns.item} ({v.columns.qty} × {v.columns.rate})
             </span>
@@ -348,7 +348,7 @@ function ReceiptCard({
 
         {v.notes && (
           <div>
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted">{v.notes.label}</p>
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted">{v.notes.label}</p>
             <p className="mt-1 whitespace-pre-line text-sm">{v.notes.text}</p>
           </div>
         )}

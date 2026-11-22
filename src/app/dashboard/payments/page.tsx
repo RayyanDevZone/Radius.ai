@@ -38,7 +38,7 @@ async function PaymentsContent() {
   const balanceOf = new Map(balances.map((b) => [b.shopId, b.balance]));
 
   return (
-    <section aria-labelledby="payments-title" className="flex flex-col gap-8">
+    <section aria-labelledby="payments-title" className="flex flex-col gap-6 sm:gap-8">
       <SectionHeader
         id="payments-title"
         title={p.title}
@@ -83,15 +83,16 @@ async function PaymentsContent() {
         ) : (
           <SearchableTable
             testId="balance-list"
+            stack="lg"
             labels={{ ...d.search, placeholder: p.searchBalances }}
             columns={[
               { label: p.columns.shop, className: "min-w-[10rem]" },
               { label: p.columns.billed, className: "whitespace-nowrap text-right" },
               { label: p.columns.paid, className: "whitespace-nowrap text-right" },
-              { label: p.columns.balance, className: "whitespace-nowrap text-right" },
+              { label: p.columns.balance, card: "aside", className: "whitespace-nowrap text-right" },
               { label: p.columns.overdue, className: "whitespace-nowrap text-right" },
               { label: p.columns.lastPayment, className: "whitespace-nowrap" },
-              { label: d.rowActions.actions, srOnly: true, className: "py-1.5 pr-2 text-right" },
+              { label: d.rowActions.actions, srOnly: true, card: "foot", className: "py-1.5 pr-2 text-right" },
             ]}
             rows={balances.map((b) => {
               const bal = Number(b.balance);
@@ -148,14 +149,16 @@ async function PaymentsContent() {
         ) : (
           <SearchableTable
             testId="payment-list"
+            stack="md"
             labels={{ ...d.search, placeholder: p.search }}
             columns={[
-              { label: p.columns.date, className: "whitespace-nowrap" },
-              { label: p.columns.shop, className: "min-w-[10rem]" },
-              { label: p.columns.amount, className: "whitespace-nowrap text-right" },
-              { label: p.columns.method },
-              { label: p.columns.receivedBy },
-              { label: p.columns.delivery, className: "whitespace-nowrap" },
+              // Card (phones): shop · amount / date · method · received by · #delivery
+              { label: p.columns.date, card: "meta", className: "whitespace-nowrap" },
+              { label: p.columns.shop, card: "title", className: "min-w-[10rem]" },
+              { label: p.columns.amount, card: "aside", className: "whitespace-nowrap text-right" },
+              { label: p.columns.method, card: "meta" },
+              { label: p.columns.receivedBy, card: "meta" },
+              { label: p.columns.delivery, card: "meta", className: "whitespace-nowrap" },
               { label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" },
             ]}
             rows={payments.map((row) => ({
@@ -175,8 +178,8 @@ async function PaymentsContent() {
                 <span key="m" className="rounded-full bg-accent/60 px-2.5 py-0.5 text-xs font-medium text-muted">
                   {p.methods[row.method]}
                 </span>,
-                row.receivedByName ?? <span className="text-muted">—</span>,
-                row.deliveryNumber ? <span className="tabular-nums">#{row.deliveryNumber}</span> : <span className="text-muted">—</span>,
+                row.receivedByName,
+                row.deliveryNumber ? <span className="tabular-nums">#{row.deliveryNumber}</span> : null,
                 <PaymentRowActions
                   key="ra"
                   manage={p.manage}
@@ -195,9 +198,10 @@ async function PaymentsContent() {
 
 function SummaryTile({ label, value, hint, warn }: { label: string; value: string; hint?: string; warn?: boolean }) {
   return (
-    <div className="rounded-2xl border border-accent-strong/60 bg-white/70 p-5 shadow-sm">
+    <div className="min-w-0 rounded-2xl border border-accent-strong/60 bg-surface/70 p-4 shadow-sm sm:p-5">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className={`mt-1 text-3xl font-semibold ${warn ? "text-red-700" : ""}`}>{value}</dd>
+      {/* Three across from 640px: one size step down until there's room, so ₹ amounts never spill. */}
+      <dd className={`mt-1 break-words text-2xl font-semibold tabular-nums xl:text-3xl ${warn ? "text-red-700" : ""}`}>{value}</dd>
       {hint && <dd className="mt-1 text-xs text-muted">{hint}</dd>}
     </div>
   );

@@ -245,7 +245,7 @@ export function DeliveryDialog({
               return (
                 <li
                   key={it.key}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-2xl border border-accent-strong/50 bg-white/50 p-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6.5rem_2.5rem] sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-2xl border border-accent-strong/50 bg-surface/50 p-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6.5rem_2.5rem] sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
                 >
                   <div className="col-span-2 sm:col-span-1">
                     <SelectInput

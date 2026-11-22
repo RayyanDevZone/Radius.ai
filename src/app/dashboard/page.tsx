@@ -33,6 +33,7 @@ import {
   QuietShopsPanel,
   SalesTrendPanel,
   SetupChecklist,
+  Tile,
   TodayTiles,
   TopProductsPanel,
   TopShopsPanel,
@@ -77,7 +78,7 @@ async function OwnerHome({ orgId, d, locale, searchParams }: { orgId: string; d:
   ]);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 id="home-title" className="text-3xl sm:text-4xl">
@@ -158,10 +159,10 @@ async function EmployeeHome({ orgId, userId, d, locale }: { orgId: string; userI
       <Link
         href="/dashboard/bill"
         data-testid="generate-bill"
-        className="group flex items-center gap-4 rounded-3xl bg-foreground p-5 text-background shadow-[0_18px_40px_-18px_rgba(31,58,43,0.85)] transition active:scale-[0.99] sm:p-6"
+        className="group flex items-center gap-4 rounded-3xl bg-foreground p-4 text-background shadow-[0_18px_40px_-18px_rgba(31,58,43,0.85)] transition active:scale-[0.99] sm:p-6"
       >
-        <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-accent-strong text-foreground">
-          <Icon name="receipt" className="h-9 w-9" />
+        <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-strong text-foreground sm:h-16 sm:w-16">
+          <Icon name="receipt" className="h-8 w-8 sm:h-9 sm:w-9" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-2xl font-semibold sm:text-3xl">{d.bill.cta}</span>
@@ -172,16 +173,7 @@ async function EmployeeHome({ orgId, userId, d, locale }: { orgId: string; userI
 
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="my-day-tiles">
         {tiles.map((tile) => (
-          <div key={tile.label} className="flex flex-col gap-2 rounded-2xl border border-accent-strong/60 bg-white/70 p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-sm text-muted">{tile.label}</dt>
-              <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/70 text-brand">
-                <Icon name={tile.icon} className="h-4 w-4" />
-              </span>
-            </div>
-            <dd className="text-3xl font-semibold">{tile.value}</dd>
-            {tile.hint && <dd className="text-xs text-muted">{tile.hint}</dd>}
-          </div>
+          <Tile key={tile.label} label={tile.label} value={tile.value} hint={tile.hint} icon={tile.icon} />
         ))}
       </dl>
 

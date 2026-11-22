@@ -61,12 +61,14 @@ async function StockContent() {
       ) : (
         <SearchableTable
           testId="stock-list"
+          stack="sm"
           labels={{ ...d.search, placeholder: s.search }}
           columns={[
+            // Card (phones): product · in stock / alert at · status
             { label: s.columns.product },
-            { label: s.columns.quantity, className: "whitespace-nowrap text-right" },
-            { label: s.columns.alertAt, className: "whitespace-nowrap text-right" },
-            { label: s.columns.status },
+            { label: s.columns.quantity, card: "aside", className: "whitespace-nowrap text-right" },
+            { label: s.columns.alertAt, card: "meta", className: "whitespace-nowrap text-right" },
+            { label: s.columns.status, card: "meta" },
             ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : []),
           ]}
           rows={rows.map((r) => {
@@ -77,7 +79,7 @@ async function StockContent() {
               search: [r.name, s.statuses[level]].join(" "),
               cells: [
                 <span key="n" className="flex items-center gap-3 font-medium">
-                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand">
+                  <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand rt-cards:hidden">
                     <Icon name="box" className="h-4 w-4" />
                   </span>
                   {r.name}
@@ -87,6 +89,7 @@ async function StockContent() {
                   {unit && <span className="font-normal text-muted"> {unit}</span>}
                 </span>,
                 <span key="l" className="tabular-nums text-muted">
+                  <span className="hidden rt-cards:inline">{s.columns.alertAt} </span>
                   {nf.format(r.lowStockAt)}
                 </span>,
                 <span key="st" className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${LEVEL_STYLE[level]}`}>

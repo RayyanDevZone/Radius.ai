@@ -269,7 +269,7 @@ function DeleteDialog({
         if (done) startTransition(() => router.refresh());
         onClosed();
       }}
-      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-3xl border border-foreground/10 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-20px_rgba(31,58,43,0.5)] transition duration-200 ease-out starting:open:translate-y-4 starting:open:opacity-0 backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
+      className="dialog-sheet m-auto w-[min(24rem,calc(100vw-2rem))] rounded-3xl border border-foreground/10 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-20px_rgba(31,58,43,0.5)] transition duration-200 ease-out starting:open:translate-y-4 starting:open:opacity-0 backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col items-center gap-3 p-6 text-center sm:p-7" role={done ? "status" : undefined}>
         {done ? (
@@ -296,7 +296,7 @@ function DeleteDialog({
           </div>
         )}
 
-        <div className="mt-3 flex w-full flex-col-reverse gap-2 sm:flex-row">
+        <div className="mt-3 flex w-full gap-2">
           {done ? (
             <button
               type="button"
@@ -324,7 +324,7 @@ function DeleteDialog({
                 aria-busy={pending || undefined}
                 onClick={confirm}
                 data-testid="confirm-delete"
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-base font-medium text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-wait disabled:opacity-70"
+                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-base font-medium text-white transition hover:bg-[#b91c1c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-wait disabled:opacity-70"
               >
                 {pending && <InlineLoader className="text-lg" />}
                 {pending ? labels.deleting : labels.confirmDelete}
