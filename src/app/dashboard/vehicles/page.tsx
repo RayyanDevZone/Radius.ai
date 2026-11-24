@@ -44,7 +44,7 @@ async function VehiclesContent() {
           testId="vehicle-list"
           stack="sm"
           labels={{ ...d.search, placeholder: v.search }}
-          columns={[{ label: v.columns.number }, { label: v.columns.type, card: "aside" }, ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : [])]}
+          columns={[{ label: v.columns.number }, { label: v.columns.type, card: "meta" }, ...(isOwner ? [{ label: d.rowActions.actions, srOnly: true, className: "w-14 py-1.5 pr-2 text-right" }] : [])]}
           rows={vehicles.map((row) => ({
             id: row.id,
             search: [row.number, v.types[row.type]].join(" "),
@@ -53,7 +53,7 @@ async function VehiclesContent() {
                 {formatVehicleNumber(row.number)}
               </span>,
               <span key="t" className="flex items-center gap-3 text-muted">
-                <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand [&>svg]:h-5 [&>svg]:w-5">
+                <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/70 text-brand rt-cards:hidden [&>svg]:h-5 [&>svg]:w-5">
                   {TYPE_ICONS[row.type]}
                 </span>
                 {v.types[row.type]}

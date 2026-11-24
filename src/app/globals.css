@@ -611,6 +611,8 @@ body {
     & td[data-cell="title"] {
       order: 0;
       flex: 1 1 0;
+      /* Never narrower than its longest unbreakable bit (e.g. a number plate). */
+      min-width: min-content;
       align-self: center;
       font-size: 0.9375rem;
     }
