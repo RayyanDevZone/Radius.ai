@@ -56,7 +56,9 @@ export function DeliveryRowActions({
   const isOwner = role === "owner";
   const canEdit = isOwner && delivery.status === "pending" && edit && form;
   const canDelete = isOwner && (delivery.status === "pending" || delivery.status === "cancelled");
-  if (items.length === 0 && !canEdit && !canDelete) return null;
+  // Nothing to offer (e.g. delivered): leave the cell blank. Returning null would
+  // make the <td> :empty, and the table's empty-cell style draws a "—" there.
+  if (items.length === 0 && !canEdit && !canDelete) return <span aria-hidden />;
 
   return (
     <>

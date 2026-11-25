@@ -90,7 +90,6 @@ async function PaymentsContent() {
               { label: p.columns.billed, className: "whitespace-nowrap text-right" },
               { label: p.columns.paid, className: "whitespace-nowrap text-right" },
               { label: p.columns.balance, card: "aside", className: "whitespace-nowrap text-right" },
-              { label: p.columns.overdue, className: "whitespace-nowrap text-right" },
               { label: p.columns.lastPayment, className: "whitespace-nowrap" },
               { label: d.rowActions.actions, srOnly: true, card: "foot", className: "py-1.5 pr-2 text-right" },
             ]}
@@ -119,15 +118,6 @@ async function PaymentsContent() {
                   ) : (
                     <span key="bal" className="rounded-full bg-accent/70 px-2.5 py-0.5 text-xs font-medium">
                       {bal < 0 ? `${p.advance} ${money(-bal)}` : p.settled}
-                    </span>
-                  ),
-                  Number(b.overdue) > 0 ? (
-                    <span key="o" className="font-medium tabular-nums text-red-700">
-                      {money(b.overdue)}
-                    </span>
-                  ) : (
-                    <span key="o" className="text-muted">
-                      —
                     </span>
                   ),
                   b.lastPaymentOn ? formatDay(locale, b.lastPaymentOn, today) : <span className="text-muted">—</span>,
