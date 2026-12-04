@@ -184,6 +184,19 @@ export function AddShopDialog({ t, edit, onClose }: { t: T; edit?: { id: string;
             error={errFor("mobile")}
           />
 
+          <Field
+            id={`${uid}-openingBalance`}
+            label={f.openingBalance}
+            name="openingBalance"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            // A zero shows as empty (nothing owed).
+            defaultValue={v && Number(v.openingBalance) > 0 ? v.openingBalance.replace(/\.00$/, "") : undefined}
+            hint={f.openingBalanceHint}
+            error={errFor("openingBalance")}
+          />
+
           <FormError message={error} />
 
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:flex">

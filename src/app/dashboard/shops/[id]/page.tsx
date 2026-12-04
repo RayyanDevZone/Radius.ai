@@ -117,6 +117,25 @@ function LedgerRow({
     </div>
   );
 
+  if (e.kind === "opening") {
+    return (
+      <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4" data-kind="opening">
+        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-900">
+          <Icon name="clock" className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">
+            {l.opening} · <span className="tabular-nums">{money(e.amount)}</span>
+          </p>
+          <p className="text-xs text-muted">
+            {formatDay(locale, e.date, today)} · {l.openingHint}
+          </p>
+        </div>
+        {balanceCell}
+      </li>
+    );
+  }
+
   if (e.kind === "payment") {
     return (
       <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent-strong/40 bg-accent/25 p-4" data-kind="payment">

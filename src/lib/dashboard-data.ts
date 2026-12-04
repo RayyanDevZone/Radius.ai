@@ -245,14 +245,23 @@ export async function getOutstanding(orgId: string, storeId: string | null, limi
     paid as (
       select shop_id, sum(amount) as paid from payments where organization_id = ${orgId} group by shop_id
     )
-    select s.id as "shopId", s.firm_name as name, s.mobile,
-           (b.billed - coalesce(p.paid, 0))::text as balance,
-           greatest(coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0)::text as overdue
-      from billed b
-      join shops s on s.id = b.shop_id and s.organization_id = ${orgId} ${storeFilter(storeId, "s")}
-      left join paid p on p.shop_id = b.shop_id
-     where b.billed - coalesce(p.paid, 0) > 0
-     order by greatest(coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0) desc, b.billed - coalesce(p.paid, 0) desc
+    select "shopId", name, mobile, balance::text as balance, overdue::text as overdue
+      from (
+        -- Balance includes the shop's old balance (owed before it was added);
+        -- that counts as overdue once the shop is older than the credit days.
+        select s.id as "shopId", s.firm_name as name, s.mobile,
+               s.opening_balance + coalesce(b.billed, 0) - coalesce(p.paid, 0) as balance,
+               greatest(
+                 case when s.created_at < now() - make_interval(days => ${CREDIT_DAYS}) then s.opening_balance else 0 end
+                 + coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0
+               ) as overdue
+          from shops s
+          left join billed b on b.shop_id = s.id
+          left join paid p on p.shop_id = s.id
+         where s.organization_id = ${orgId} ${storeFilter(storeId, "s")}
+      ) x
+     where balance > 0
+     order by overdue desc, balance desc
   `);
   return {
     totalDue: sumMoney(balances.map((b) => b.balance)),

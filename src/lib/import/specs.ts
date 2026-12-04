@@ -38,6 +38,7 @@ export const IMPORT_COLUMNS: Record<ImportKind, ImportColumn[]> = {
     { field: "firmAddress", header: "Firm address", aliases: ["address", "shop address"], required: true, sample: "12 MG Road, Pune" },
     { field: "ownerName", header: "Owner name", aliases: ["owner", "contact", "contact name"], required: true, sample: "Ramesh Sharma" },
     { field: "mobile", header: "Mobile", aliases: ["mobile number", "phone", "phone number", "contact number"], required: true, sample: "9876543210" },
+    { field: "openingBalance", header: "Old balance", aliases: ["opening balance", "balance", "due", "outstanding", "old due", "pending amount"], required: false, sample: "2500" },
   ],
   vehicles: [
     { field: "number", header: "Vehicle number", aliases: ["number", "registration", "registration number", "reg no", "vehicle no"], required: true, sample: "MH 12 AB 1234" },

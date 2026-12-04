@@ -93,7 +93,9 @@ export async function createBill(raw: Record<string, unknown>): Promise<CreateBi
       if (wantsOldPaid) {
         const { rows } = await tx.execute<{ balance: string }>(sql`
           select (
-            coalesce((select sum(total) from ${deliveries}
+            coalesce((select opening_balance from ${shops}
+                       where id = ${input.shopId} and organization_id = ${ctx.orgId}), 0)
+            + coalesce((select sum(total) from ${deliveries}
                        where organization_id = ${ctx.orgId} and store_id = ${ctx.storeId} and shop_id = ${input.shopId} and status = 'delivered'), 0)
             - coalesce((select sum(amount) from ${payments}
                          where organization_id = ${ctx.orgId} and store_id = ${ctx.storeId} and shop_id = ${input.shopId}), 0)

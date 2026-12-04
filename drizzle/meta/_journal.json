@@ -99,6 +99,13 @@
       "when": 1796377488325,
       "tag": "0013_dispatch_bills",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796378695074,
+      "tag": "0014_shop_opening_balance",
+      "breakpoints": true
     }
   ]
 }

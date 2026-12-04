@@ -1,0 +1,2 @@
+ALTER TABLE "shops" ADD COLUMN "opening_balance" numeric(10, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "shops" ADD CONSTRAINT "shops_opening_balance_check" CHECK ("shops"."opening_balance" >= 0);

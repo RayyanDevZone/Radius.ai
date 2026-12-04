@@ -12,6 +12,7 @@ import { isUuid } from "@/lib/row-action-result";
 
 /**
  * One line of a shop's account, oldest first:
+ *   opening  the old balance the shop owed when it was added (always first)
  *   bill     a delivered delivery (goods given), with what was paid on it
  *   payment  money received on its own (not on a bill)
  * `balance` is what the shop owes after this line.
@@ -29,10 +30,13 @@ export type LedgerEntry =
       byName: string | null;
       balance: string;
     }
-  | { kind: "payment"; id: string; date: string; amount: string; method: PaymentMethod; note: string | null; byName: string | null; balance: string };
+  | { kind: "payment"; id: string; date: string; amount: string; method: PaymentMethod; note: string | null; byName: string | null; balance: string }
+  | { kind: "opening"; id: string; date: string; amount: string; balance: string };
 
 export type ShopLedger = {
   shop: { id: string; firmName: string; firmAddress: string; ownerName: string; mobile: string };
+  /** Old balance owed when the shop was added ("0.00" = none). */
+  opening: string;
   billed: string;
   paid: string;
   balance: string;
@@ -50,12 +54,22 @@ export async function getShopLedger(shopId: string): Promise<ShopLedger | null> 
   if (!scope || !isUuid(shopId)) return null;
   const { storeId } = scope;
 
-  const [shop] = await db
-    .select({ id: shops.id, firmName: shops.firmName, firmAddress: shops.firmAddress, ownerName: shops.ownerName, mobile: shops.mobile })
+  const [row] = await db
+    .select({
+      id: shops.id,
+      firmName: shops.firmName,
+      firmAddress: shops.firmAddress,
+      ownerName: shops.ownerName,
+      mobile: shops.mobile,
+      openingBalance: shops.openingBalance,
+      addedOn: sql<string>`(${shops.createdAt} at time zone ${BUSINESS_TIME_ZONE})::date::text`,
+    })
     .from(shops)
     .where(and(eq(shops.id, shopId), eq(shops.organizationId, orgId), eq(shops.storeId, storeId)))
     .limit(1);
-  if (!shop) return null;
+  if (!row) return null;
+  const { openingBalance, addedOn, ...shop } = row;
+  const opening = toPaise(openingBalance);
 
   const [billRows, paymentRows] = await Promise.all([
     db
@@ -135,6 +149,10 @@ export async function getShopLedger(shopId: string): Promise<ShopLedger | null> 
   type EntryWithoutBalance = LedgerEntry extends infer E ? (E extends LedgerEntry ? Omit<E, "balance"> : never) : never;
   type Row = { at: number; entry: EntryWithoutBalance; change: bigint };
   const rows: Row[] = [
+    // The old balance comes before everything else.
+    ...(opening > BigInt(0)
+      ? [{ at: -Infinity, change: opening, entry: { kind: "opening", id: "opening", date: addedOn, amount: openingBalance } } satisfies Row]
+      : []),
     ...billRows.map((b): Row => {
       const acc = onBill.get(b.id);
       const paid = acc?.paid ?? BigInt(0);
@@ -173,9 +191,10 @@ export async function getShopLedger(shopId: string): Promise<ShopLedger | null> 
   const paid = paymentRows.reduce((acc, p) => acc + toPaise(p.amount), BigInt(0));
   return {
     shop,
+    opening: fromPaise(opening),
     billed: fromPaise(billed),
     paid: fromPaise(paid),
-    balance: fromPaise(billed - paid),
+    balance: fromPaise(opening + billed - paid),
     bills: billRows.length,
     entries,
   };

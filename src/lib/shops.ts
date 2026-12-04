@@ -1,7 +1,9 @@
 // Shop input rules. Shared by client and server; the server always re-validates.
+import { cleanMoney, isMoney } from "@/lib/money";
 import { isValidPhone, normalizePhone } from "@/lib/validation";
 
-export type ShopInput = { firmName: string; firmAddress: string; ownerName: string; mobile: string };
+/** openingBalance: what the shop already owed when added (old books), as a money string; "0" = none. */
+export type ShopInput = { firmName: string; firmAddress: string; ownerName: string; mobile: string; openingBalance: string };
 export type ShopField = keyof ShopInput;
 
 export const SHOP_LIMITS = {
@@ -19,6 +21,7 @@ export function normalizeShopInput(raw: Partial<Record<ShopField, unknown>>): Sh
     ownerName: tidy(raw.ownerName),
     // Same canonical format as business phones: "98765 43210" → "+919876543210".
     mobile: normalizePhone(raw.mobile),
+    openingBalance: cleanMoney(raw.openingBalance) || "0",
   };
 }
 
@@ -30,5 +33,6 @@ export function validateShopInput(input: ShopInput): ShopField | null {
   if (!inRange(input.firmAddress, SHOP_LIMITS.firmAddress)) return "firmAddress";
   if (!inRange(input.ownerName, SHOP_LIMITS.ownerName)) return "ownerName";
   if (!isValidPhone(input.mobile)) return "mobile";
+  if (!isMoney(input.openingBalance)) return "openingBalance";
   return null;
 }

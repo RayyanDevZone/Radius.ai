@@ -157,13 +157,22 @@ export const shops = pgTable(
     firmAddress: text("firm_address").notNull(),
     ownerName: text("owner_name").notNull(),
     mobile: text("mobile").notNull(),
+    /**
+     * What the shop already owed when it was added (from the business's old
+     * books). Counted in every balance: opening_balance + delivered bills − payments.
+     */
+    openingBalance: money("opening_balance").notNull().default("0"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [tenantIndex("shops", t.organizationId), storeIndex("shops", t.organizationId, t.storeId)],
+  (t) => [
+    tenantIndex("shops", t.organizationId),
+    storeIndex("shops", t.organizationId, t.storeId),
+    check("shops_opening_balance_check", sql`${t.openingBalance} >= 0`),
+  ],
 );
 
 /**

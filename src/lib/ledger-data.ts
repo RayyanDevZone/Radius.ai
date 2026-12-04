@@ -12,10 +12,12 @@ import type { PaymentMethod } from "@/lib/payments";
  * The shop credit ledger:
  *   billed      = total of the shop's delivered deliveries
  *   paid        = total of the shop's payments
- *   balance     = billed − paid (what the shop owes; negative = paid in advance)
- *   overdue     = the part of the balance billed more than CREDIT_DAYS ago,
- *                 i.e. max(0, billed before the cut-off − paid). Payments
- *                 clear the oldest deliveries first.
+ *   opening     = the shop's old balance (owed before it was added)
+ *   balance     = opening + billed − paid (what the shop owes; negative = paid in advance)
+ *   overdue     = the part of the balance more than CREDIT_DAYS old, i.e.
+ *                 max(0, old dues − paid), where old dues are bills
+ *                 delivered before the cut-off plus the opening balance once
+ *                 the shop was added before it. Payments clear the oldest first.
  */
 export type ShopBalance = {
   shopId: string;
@@ -60,14 +62,18 @@ export async function listShopBalances(): Promise<ShopBalance[]> {
     select s.id as shop_id, s.firm_name, s.mobile,
            coalesce(b.billed, 0)::text as billed,
            coalesce(p.paid, 0)::text as paid,
-           (coalesce(b.billed, 0) - coalesce(p.paid, 0))::text as balance,
-           greatest(coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0)::text as overdue,
+           (s.opening_balance + coalesce(b.billed, 0) - coalesce(p.paid, 0))::text as balance,
+           greatest(
+             case when s.created_at < now() - make_interval(days => ${CREDIT_DAYS}) then s.opening_balance else 0 end
+             + coalesce(b.billed_old, 0) - coalesce(p.paid, 0), 0
+           )::text as overdue,
            p.last_payment_on
       from ${shops} s
       left join billed b on b.shop_id = s.id
       left join paid p on p.shop_id = s.id
-     where s.organization_id = ${orgId} and s.store_id = ${storeId} and (b.shop_id is not null or p.shop_id is not null)
-     order by (coalesce(b.billed, 0) - coalesce(p.paid, 0)) desc, s.firm_name
+     where s.organization_id = ${orgId} and s.store_id = ${storeId}
+       and (b.shop_id is not null or p.shop_id is not null or s.opening_balance > 0)
+     order by (s.opening_balance + coalesce(b.billed, 0) - coalesce(p.paid, 0)) desc, s.firm_name
   `);
   return result.rows.map((r) => ({
     shopId: r.shop_id,

@@ -163,7 +163,9 @@ export async function getBillReceipt(scope: StoreScope, deliveryId: string): Pro
     // The shop's balance now: delivered bills − payments, in this store.
     db.execute<{ balance: string }>(sql`
       select (
-        coalesce((select sum(total) from ${deliveries}
+        coalesce((select opening_balance from ${shops}
+                   where id = ${bill.shopId} and organization_id = ${orgId}), 0)
+        + coalesce((select sum(total) from ${deliveries}
                    where organization_id = ${orgId} and store_id = ${storeId} and shop_id = ${bill.shopId} and status = 'delivered'), 0)
         - coalesce((select sum(amount) from ${payments}
                      where organization_id = ${orgId} and store_id = ${storeId} and shop_id = ${bill.shopId}), 0)
