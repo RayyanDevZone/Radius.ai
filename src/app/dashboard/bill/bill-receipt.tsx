@@ -34,6 +34,7 @@ export function BillReceiptScreen({
   shopMobile,
   onAgain,
   backHref,
+  backLabel,
 }: {
   d: D;
   locale: string;
@@ -41,6 +42,8 @@ export function BillReceiptScreen({
   shopMobile: string;
   onAgain?: () => void;
   backHref?: string;
+  /** Text of the back link; defaults to "All deliveries". */
+  backLabel?: string;
 }) {
   const t = d.bill.receipt;
   const view = useMemo(() => buildReceiptView(receipt, d, locale), [receipt, d, locale]);
@@ -135,7 +138,7 @@ export function BillReceiptScreen({
         <header className="flex flex-col gap-3">
           <Link href={backHref} className="inline-flex items-center gap-1.5 self-start rounded-full py-1 text-sm text-muted transition hover:text-foreground">
             <Icon name="arrowLeft" className="h-4 w-4" />
-            {t.back}
+            {backLabel ?? t.back}
           </Link>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">

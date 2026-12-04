@@ -666,6 +666,8 @@ const en = {
       other: "payments",
       add: "Record payment",
       search: "Search payments",
+      viewBill: "View bill",
+      backToPayments: "All payments",
       searchBalances: "Search shops",
       summary: {
         due: "Total due",
@@ -1595,6 +1597,8 @@ const hi: Dictionary = {
       other: "भुगतान",
       add: "भुगतान दर्ज करें",
       search: "भुगतान खोजें",
+      viewBill: "बिल देखें",
+      backToPayments: "सभी भुगतान",
       searchBalances: "दुकानें खोजें",
       summary: {
         due: "कुल बकाया",

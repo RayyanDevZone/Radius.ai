@@ -174,7 +174,9 @@ async function PaymentsContent() {
                   key="ra"
                   manage={p.manage}
                   labels={d.rowActions}
+                  viewBillLabel={p.viewBill}
                   id={row.id}
+                  deliveryId={row.deliveryId}
                   name={`${money(row.amount)} · ${row.shopName}`}
                 />,
               ],

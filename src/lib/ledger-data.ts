@@ -89,6 +89,7 @@ export type PaymentRow = {
   method: PaymentMethod;
   receivedOn: string;
   receivedByName: string | null;
+  deliveryId: string | null;
   deliveryNumber: number | null;
   note: string | null;
 };
@@ -109,6 +110,7 @@ export async function listPayments(): Promise<PaymentRow[]> {
       method: payments.method,
       receivedOn: payments.receivedOn,
       receivedByName: authUser.name,
+      deliveryId: deliveries.id,
       deliveryNumber: deliveries.number,
       note: payments.note,
     })
