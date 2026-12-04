@@ -2,7 +2,7 @@
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { deliveries, deliveryItems, payments, products, shops, stock } from "@/db/schema";
+import { deliveries, deliveryItems, payments, products, shops } from "@/db/schema";
 import { getBillReceipt, type BillReceipt } from "@/lib/bill-receipt-data";
 import { billPaymentMethod, lineDiscountPaise, moneyMethod, normalizeBillInput, oldPaidPaise, paidNowPaise, validateBillShape, type BillField } from "@/lib/bills";
 import { businessToday } from "@/lib/deliveries";
@@ -21,9 +21,10 @@ export type CreateBillResult =
 /**
  * Saves a bill made at the shop: a delivery that is already delivered (by the
  * person saving it), its items at today's product prices less any discount
- * for a line (₹ off the line, ₹ off each unit, or a %), the stock taken out
- * of the store picked in the side menu, the money paid now (if any), and any
+ * for a line (₹ off the line, ₹ off each unit, or a %), in the store picked
+ * in the side menu, the money paid now (if any), and any
  * money paid towards the shop's old balance (its own payment, not on the bill).
+ * Stock isn't touched (see Dispatch bills: inward).
  * Any member of the business (owner or employee) can do this; the shop and
  * products must belong to that store (an employee's is always their own).
  */
@@ -125,14 +126,8 @@ export async function createBill(raw: Record<string, unknown>): Promise<CreateBi
 
       await tx.insert(deliveryItems).values(items.map((i) => ({ ...i, deliveryId: row.id })));
 
-      // Take the goods out of the store's stock (it may go below 0 if stock wasn't kept up to date).
-      await tx
-        .insert(stock)
-        .values(items.map((i) => ({ organizationId: ctx.orgId, storeId: ctx.storeId, productId: i.productId, quantity: -i.quantity })))
-        .onConflictDoUpdate({
-          target: [stock.storeId, stock.productId],
-          set: { quantity: sql`${stock.quantity} + excluded.quantity`, updatedAt: new Date() },
-        });
+      // Stock isn't changed here: goods leave the godown on a vehicle, and the
+      // vehicle's inward dispatch bill takes what didn't come back out of stock.
 
       if (paid > BigInt(0)) {
         await tx.insert(payments).values({

@@ -98,6 +98,8 @@ export type IconName =
   | "cash"
   | "qr"
   | "clock"
+  | "swap"
+  | "printer"
   | "x";
 
 const ICONS: Record<IconName, ReactNode> = {
@@ -147,6 +149,15 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <circle cx="12" cy="12" r="8" />
       <path d="M12 8v4l2.5 2.5" />
+    </>
+  ),
+  // Out and back: dispatch bills.
+  swap: <path d="M4 8h14m-4-4l4 4-4 4M20 16H6m4-4l-4 4 4 4" />,
+  printer: (
+    <>
+      <path d="M7 9V4h10v5" />
+      <rect x="4" y="9" width="16" height="7" rx="1.5" />
+      <path d="M7 14h10v6H7z" />
     </>
   ),
   x: <path d="M6 6l12 12M18 6L6 18" />,

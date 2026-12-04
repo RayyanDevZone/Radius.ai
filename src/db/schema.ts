@@ -389,3 +389,71 @@ export const stock = pgTable(
     check("stock_low_stock_at_check", sql`${t.lowStockAt} >= 0`),
   ],
 );
+
+/**
+ * A vehicle's trip out of the godown and back ("Dispatch bills", owner only).
+ *
+ *   Outward  the vehicle leaves loaded: status "out", with its items
+ *            (quantity_out). Stock is NOT changed yet.
+ *   Inward   it comes back: each item's quantity_returned (and an optional
+ *            reason) is filled in, status becomes "returned", and the store's
+ *            stock goes down by quantity_out − quantity_returned.
+ *
+ * A vehicle has at most one trip out at a time (partial unique index).
+ * vehicle_number is copied when the trip starts, so deleting or renaming the
+ * vehicle later never changes past bills. number is per business, like bills.
+ */
+export const dispatches = pgTable(
+  "dispatches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: organizationId(),
+    number: integer("number").notNull(),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id, { onDelete: "restrict" }),
+    vehicleId: uuid("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+    vehicleNumber: text("vehicle_number").notNull(),
+    status: text("status").notNull().default("out"),
+    outAt: timestamp("out_at", { withTimezone: true }).notNull().defaultNow(),
+    outBy: uuid("out_by").notNull(),
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    returnedBy: uuid("returned_by"),
+  },
+  (t) => [
+    tenantIndex("dispatches", t.organizationId),
+    uniqueIndex("dispatches_organization_id_number_key").on(t.organizationId, t.number),
+    index("dispatches_organization_id_store_id_out_at_idx").on(t.organizationId, t.storeId, t.outAt),
+    uniqueIndex("dispatches_vehicle_id_out_key").on(t.vehicleId).where(sql`${t.status} = 'out'`),
+    check("dispatches_status_check", sql`${t.status} in ('out', 'returned')`),
+    check("dispatches_returned_check", sql`(${t.status} = 'returned') = (${t.returnedAt} is not null)`),
+  ],
+);
+
+/** One product on a trip. Name copied from the product, like delivery_items. */
+export const dispatchItems = pgTable(
+  "dispatch_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: organizationId(),
+    dispatchId: uuid("dispatch_id")
+      .notNull()
+      .references(() => dispatches.id, { onDelete: "cascade" }),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    productName: text("product_name").notNull(),
+    quantityOut: integer("quantity_out").notNull(),
+    /** Null until the inward bill is saved. */
+    quantityReturned: integer("quantity_returned"),
+    returnReason: text("return_reason"),
+  },
+  (t) => [
+    tenantIndex("dispatch_items", t.organizationId),
+    index("dispatch_items_dispatch_id_idx").on(t.dispatchId),
+    index("dispatch_items_product_id_idx").on(t.productId),
+    check("dispatch_items_quantity_out_check", sql`${t.quantityOut} > 0`),
+    check(
+      "dispatch_items_quantity_returned_check",
+      sql`${t.quantityReturned} is null or (${t.quantityReturned} >= 0 and ${t.quantityReturned} <= ${t.quantityOut})`,
+    ),
+  ],
+);

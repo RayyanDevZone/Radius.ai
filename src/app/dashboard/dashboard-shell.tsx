@@ -83,6 +83,8 @@ export function DashboardShell({ lang, t, business, isOwner, storePicker, childr
     ? [
     { href: "/dashboard", label: t.nav.dashboard, icon: "grid", ready: true },
     { href: "/dashboard/bill", label: t.nav.newBill, icon: "receipt", ready: true },
+    // Owner-only page (vehicles out / in, changes stock).
+    { href: "/dashboard/dispatch", label: t.nav.dispatch, icon: "swap", ready: true },
     { href: "/dashboard/deliveries", label: t.nav.deliveries, icon: "route", ready: true },
     // Owner-only page (business money).
     ...(isOwner ? [{ href: "/dashboard/payments", label: t.nav.payments, icon: "wallet" as const, ready: true }] : []),

@@ -3,7 +3,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authMember } from "@/db/auth-schema";
-import { deliveries, deliveryItems, payments, products, shops, stock, vehicles } from "@/db/schema";
+import { deliveries, deliveryItems, payments, products, shops, vehicles } from "@/db/schema";
 import {
   canMoveTo,
   isDeliveryStatus,
@@ -193,8 +193,8 @@ export async function updateDelivery(id: string, raw: Record<string, unknown>): 
  * change any of them; employees only the ones assigned to them, and they
  * can't cancel.
  *
- * Marking it delivered also takes its items out of the store's stock and,
- * when `collected` is given, records the payment received on the spot.
+ * Marking it delivered records the payment received on the spot when
+ * `collected` is given. Stock isn't touched (see Dispatch bills: inward).
  */
 export async function setDeliveryStatus(
   id: string,
@@ -227,20 +227,8 @@ export async function setDeliveryStatus(
         .where(and(eq(deliveries.id, id), eq(deliveries.organizationId, ctx.orgId)));
 
       if (to === "delivered") {
-        const items = await tx
-          .select({ productId: deliveryItems.productId, quantity: deliveryItems.quantity })
-          .from(deliveryItems)
-          .where(and(eq(deliveryItems.deliveryId, id), eq(deliveryItems.organizationId, ctx.orgId)));
-        const lines = items.filter((i): i is { productId: string; quantity: number } => i.productId !== null);
-        if (lines.length > 0) {
-          await tx
-            .insert(stock)
-            .values(lines.map((l) => ({ organizationId: ctx.orgId, storeId: d.storeId, productId: l.productId, quantity: -l.quantity })))
-            .onConflictDoUpdate({
-              target: [stock.storeId, stock.productId],
-              set: { quantity: sql`${stock.quantity} + excluded.quantity`, updatedAt: new Date() },
-            });
-        }
+        // Stock isn't changed here: the vehicle's inward dispatch bill takes
+        // what didn't come back out of stock.
         if (collected) {
           await tx.insert(payments).values({
             organizationId: ctx.orgId,
