@@ -3,7 +3,7 @@ import type { Locale } from "./config";
 const en = {
   home: {
     badge: "Welcome",
-    tagline: "Welcome to Radius.ai. We're glad you're here.",
+    tagline: "Stop stock and money leaks. Keep more profit.",
     continue: "Continue",
   },
   language: {
@@ -1045,7 +1045,7 @@ export type Dictionary = typeof en;
 const hi: Dictionary = {
   home: {
     badge: "स्वागत है",
-    tagline: "Radius.ai में आपका स्वागत है। हमें खुशी है कि आप यहाँ हैं।",
+    tagline: "माल और पैसे का नुकसान रोकें। मुनाफ़ा बढ़ाएँ।",
     continue: "जारी रखें",
   },
   language: {
