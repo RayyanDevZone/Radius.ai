@@ -4,11 +4,11 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { deliveries, deliveryItems, payments, products, shops, stock } from "@/db/schema";
 import { getBillReceipt, type BillReceipt } from "@/lib/bill-receipt-data";
-import { billPaymentMethod, moneyMethod, normalizeBillInput, oldPaidPaise, paidNowPaise, validateBillShape, type BillField } from "@/lib/bills";
+import { billPaymentMethod, lineDiscountPaise, moneyMethod, normalizeBillInput, oldPaidPaise, paidNowPaise, validateBillShape, type BillField } from "@/lib/bills";
 import { businessToday } from "@/lib/deliveries";
 import { fill } from "@/lib/format";
 import { getI18n } from "@/i18n/server";
-import { fromPaise, lineTotal, sumMoney, toPaise } from "@/lib/money";
+import { fromPaise, sumMoney, toPaise } from "@/lib/money";
 import { isUuid } from "@/lib/row-action-result";
 import { storeScopeOrError } from "@/lib/selected-store";
 
@@ -20,7 +20,8 @@ export type CreateBillResult =
 
 /**
  * Saves a bill made at the shop: a delivery that is already delivered (by the
- * person saving it), its items at today's product prices, the stock taken out
+ * person saving it), its items at today's product prices less any discount
+ * for a line (₹ off the line, ₹ off each unit, or a %), the stock taken out
  * of the store picked in the side menu, the money paid now (if any), and any
  * money paid towards the shop's old balance (its own payment, not on the bill).
  * Any member of the business (owner or employee) can do this; the shop and
@@ -54,17 +55,22 @@ export async function createBill(raw: Record<string, unknown>): Promise<CreateBi
     if (productRows.length !== productIds.length) return { ok: false, error: "invalid_input", field: "items" };
 
     const byId = new Map(productRows.map((p) => [p.id, p]));
-    const items = input.items.map((i) => {
+    const items: (Omit<typeof deliveryItems.$inferInsert, "deliveryId" | "productId"> & { productId: string; quantity: number })[] = [];
+    for (const i of input.items) {
       const p = byId.get(i.productId)!;
-      return {
+      // The discount can't be more than the line (price from the database).
+      const offPaise = lineDiscountPaise(p.price, i.quantity, i.discountType, i.discount);
+      if (offPaise === null) return { ok: false, error: "invalid_input", field: "discount" };
+      items.push({
         organizationId: ctx.orgId,
         productId: p.id,
         productName: p.name,
         unitPrice: p.price,
         quantity: i.quantity,
-        lineTotal: lineTotal(p.price, i.quantity),
-      };
-    });
+        discount: fromPaise(offPaise),
+        lineTotal: fromPaise(toPaise(p.price) * BigInt(i.quantity) - offPaise),
+      });
+    }
     const total = sumMoney(items.map((i) => i.lineTotal));
     // numeric(10,2) holds up to 99,999,999.99.
     if (total.split(".")[0].length > 8) return { ok: false, error: "invalid_input", field: "items" };

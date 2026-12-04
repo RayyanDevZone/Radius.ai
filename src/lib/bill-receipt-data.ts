@@ -38,6 +38,8 @@ export type BillReceipt = {
     hsnCode: string | null;
     quantity: number;
     unitPrice: string;
+    /** Taken off this line ("0.00" = none); lineTotal is after it. */
+    discount: string;
     lineTotal: string;
   }[];
   /** Number of pieces / bags / … over all lines. */
@@ -121,6 +123,7 @@ export async function getBillReceipt(scope: StoreScope, deliveryId: string): Pro
         hsnCode: products.hsnCode,
         quantity: deliveryItems.quantity,
         unitPrice: deliveryItems.unitPrice,
+        discount: deliveryItems.discount,
         lineTotal: deliveryItems.lineTotal,
       })
       .from(deliveryItems)

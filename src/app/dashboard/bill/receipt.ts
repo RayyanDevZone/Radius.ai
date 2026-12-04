@@ -27,7 +27,8 @@ export type ReceiptView = {
   notes: { label: string; text: string } | null;
   billTo: { label: string; name: string; lines: string[] };
   columns: { item: string; qty: string; rate: string; amount: string };
-  items: { name: string; detail: string | null; qty: string; rate: string; amount: string }[];
+  /** discount: e.g. "Discount −₹100.00", null when none. */
+  items: { name: string; detail: string | null; qty: string; rate: string; discount: string | null; amount: string }[];
   count: string;
   total: { label: string; value: string };
   /** Paid now / on credit / previous balance / old balance paid. */
@@ -111,6 +112,7 @@ export function buildReceiptView(r: BillReceipt, d: D, locale: string): ReceiptV
           .join(" · ") || null,
       qty: i.unit ? `${i.quantity} ${d.products.units[i.unit]}` : String(i.quantity),
       rate: money(i.unitPrice),
+      discount: toPaise(i.discount) > BigInt(0) ? `${t.discount} −${money(i.discount)}` : null,
       amount: money(i.lineTotal),
     })),
     count: r.items.length === 1 ? fill(t.countOne, { qty: r.totalQuantity }) : fill(t.count, { items: r.items.length, qty: r.totalQuantity }),
@@ -156,7 +158,7 @@ export function receiptMessage(v: ReceiptView): string {
   if (v.notice) lines.push(`*${v.notice.text}*`, "");
   lines.push(v.greeting, v.intro, "");
   v.items.forEach((i, n) => {
-    lines.push(`${n + 1}. ${i.name}${i.detail ? ` (${i.detail})` : ""}`, `    ${i.qty} × ${i.rate} = *${i.amount}*`);
+    lines.push(`${n + 1}. ${i.name}${i.detail ? ` (${i.detail})` : ""}`, `    ${i.qty} × ${i.rate}${i.discount ? ` (${i.discount})` : ""} = *${i.amount}*`);
   });
   lines.push(`_${v.count}_`, "");
   lines.push(`*${v.total.label}: ${v.total.value}*`);
@@ -328,7 +330,7 @@ export async function drawReceiptImage(v: ReceiptView, fonts: ReceiptFonts): Pro
     text(it.amount, colAmt - 4, y, font(30, 700), C.ink, "right");
     nameLines.forEach((l, k) => text(l, PAD + 4, y + k * 40, font(30, 600), C.ink));
     y += (nameLines.length - 1) * 40 + 38;
-    const sub = [`${it.qty} × ${it.rate}`, it.detail].filter(Boolean).join("  ·  ");
+    const sub = [`${it.qty} × ${it.rate}`, it.discount, it.detail].filter(Boolean).join("  ·  ");
     for (const l of wrap(sub, font(25), W - PAD * 2 - 40)) {
       text(l, PAD + 4, y, font(25), C.muted);
       y += 34;

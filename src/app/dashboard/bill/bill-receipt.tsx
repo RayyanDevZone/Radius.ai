@@ -313,6 +313,7 @@ function ReceiptCard({
                   </p>
                   <p className="text-sm text-muted">
                     {it.qty} × {it.rate}
+                    {it.discount && <> · {it.discount}</>}
                     {it.detail && <> · {it.detail}</>}
                   </p>
                 </div>

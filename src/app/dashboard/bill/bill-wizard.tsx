@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useId, useMemo, useState, type ReactNode } from "react";
 import { createBill, type CreateBillResult } from "@/lib/bill-actions";
 import type { BillProduct, BillShop } from "@/lib/bill-form-data";
-import { oldPaidPaise, paidNowPaise, type BillMoneyMethod, type BillPaidHow, type BillPayType } from "@/lib/bills";
+import { BILL_DISCOUNT_TYPES, lineDiscountPaise, oldPaidPaise, paidNowPaise, type BillDiscountType, type BillMoneyMethod, type BillPaidHow, type BillPayType } from "@/lib/bills";
 import { MAX_QUANTITY } from "@/lib/deliveries";
 import { fill } from "@/lib/format";
 import { cleanMoney, fromPaise, isMoney, moneyFormatter, toPaise } from "@/lib/money";
@@ -24,8 +24,9 @@ type B = D["bill"];
  *
  *   1. Shop      search by shop, owner, phone or address; tap to choose
  *   2. Products  tap to add, − / + (or type) the quantity; price is fixed
- *   3. Payment   optional "+ Old balance" (adds some of what the shop owed
- *                before to the total), then cash / online / credit, full or
+ *   3. Payment   one card per product, each with an optional "Discount"
+ *                (₹ off the line, ₹ off each unit, or a %); optional "+ Old balance" (adds some
+ *                of what the shop owed before to the total), then cash / online / credit, full or
  *                part, amount → Save
  *
  * The step lives in the URL (?step=…) through history.pushState, so the
@@ -35,6 +36,12 @@ type B = D["bill"];
 const STEPS = ["shop", "products", "payment"] as const;
 type Step = (typeof STEPS)[number];
 
+
+/** A line's discount as typed: how it's counted, and the number ("" while empty). */
+type LineDiscount = { type: BillDiscountType; value: string };
+
+/** A product on the bill. discount is null when not added; offPaise is null while it isn't valid. */
+type Line = { product: BillProduct; quantity: number; discount: LineDiscount | null; grossPaise: bigint; offPaise: bigint | null };
 
 type Done = Extract<CreateBillResult, { ok: true }> & { shopName: string; shopMobile: string };
 
@@ -74,6 +81,8 @@ export function BillWizard({
   const [qty, setQty] = useState<Record<string, string>>({});
   // Order products were added in, so the payment summary reads naturally.
   const [order, setOrder] = useState<string[]>([]);
+  // productId → discount as typed. A key is there while its discount field is open.
+  const [discount, setDiscount] = useState<Record<string, LineDiscount>>({});
   const [payType, setPayType] = useState<BillPayType | null>(null);
   const [paidHow, setPaidHow] = useState<BillPaidHow | null>(null);
   const [paidAmount, setPaidAmount] = useState("");
@@ -87,11 +96,23 @@ export function BillWizard({
 
   const shop = shops.find((s) => s.id === shopId) ?? null;
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
-  const lines = order
+  const lines: Line[] = order
     .map((id) => ({ product: productById.get(id), quantity: Number(qty[id]) }))
-    .filter((l): l is { product: BillProduct; quantity: number } => !!l.product && Number.isInteger(l.quantity) && l.quantity > 0);
-  const totalPaise = lines.reduce((acc, l) => acc + toPaise(l.product.price) * BigInt(l.quantity), BigInt(0));
+    .filter((l): l is { product: BillProduct; quantity: number } => !!l.product && Number.isInteger(l.quantity) && l.quantity > 0)
+    .map(({ product, quantity }) => {
+      const d = discount[product.id] ?? null;
+      return {
+        product,
+        quantity,
+        discount: d,
+        grossPaise: toPaise(product.price) * BigInt(quantity),
+        offPaise: d ? lineDiscountPaise(product.price, quantity, d.type, cleanMoney(d.value) || "0") : BigInt(0),
+      };
+    });
+  // An invalid discount counts as none in the running total; saving is blocked until it's fixed.
+  const totalPaise = lines.reduce((acc, l) => acc + l.grossPaise - (l.offPaise ?? BigInt(0)), BigInt(0));
   const itemsOk = lines.length > 0 && lines.length === order.length;
+  const discountsOk = lines.every((l) => l.offPaise !== null);
 
   // The URL asks for a step; only show it if the earlier steps are filled in.
   const wanted = searchParams.get("step");
@@ -128,8 +149,26 @@ export function BillWizard({
     if (!order.includes(id)) setOrder((o) => [...o, id]);
     setQty((q) => ({ ...q, [id]: q[id] && Number(q[id]) > 0 ? q[id] : "1" }));
   }
+  /** null removes the line's discount; otherwise opens it / changes its type or number. */
+  function setLineDiscount(id: string, patch: Partial<LineDiscount> | null) {
+    setError(null);
+    setDiscount((d) => {
+      const next = { ...d };
+      if (patch === null) delete next[id];
+      else {
+        const cur = next[id] ?? { type: "total" as const, value: "" };
+        next[id] = { type: patch.type ?? cur.type, value: patch.value !== undefined ? patch.value.replace(/[^\d.,]/g, "") : cur.value };
+      }
+      return next;
+    });
+  }
   function removeProduct(id: string) {
     setOrder((o) => o.filter((x) => x !== id));
+    setDiscount((d) => {
+      const next = { ...d };
+      delete next[id];
+      return next;
+    });
     setQty((q) => {
       const next = { ...q };
       delete next[id];
@@ -172,6 +211,7 @@ export function BillWizard({
   async function save() {
     if (!shop) return;
     setError(null);
+    if (!discountsOk) return setError(b.errors.discount);
     if (!payType || (payType !== "credit" && !paidHow)) return setError(b.errors.payType);
     if (paidPaise === null) return setError(payType === "credit" ? b.errors.paidAmountCredit : b.errors.paidAmount);
     if (oldAddPaise === null) return setError(b.errors.oldPaid);
@@ -186,7 +226,12 @@ export function BillWizard({
     try {
       const result = await createBill({
         shopId: shop.id,
-        items: lines.map((l) => ({ productId: l.product.id, quantity: String(l.quantity) })),
+        items: lines.map((l) => ({
+          productId: l.product.id,
+          quantity: String(l.quantity),
+          discountType: l.discount?.type ?? "total",
+          discount: (l.discount && cleanMoney(l.discount.value)) || "0",
+        })),
         // Nothing left for the bill after the old balance: the bill is on credit.
         payType: billFull || billPaid > BigInt(0) ? payType : "credit",
         paidHow: billFull ? "full" : "part",
@@ -216,6 +261,7 @@ export function BillWizard({
     setShopId(null);
     setQty({});
     setOrder([]);
+    setDiscount({});
     setPayType(null);
     setPaidHow(null);
     setPaidAmount("");
@@ -311,6 +357,7 @@ export function BillWizard({
             money={money}
             lines={lines}
             unitLabel={unitLabel}
+            onDiscount={setLineDiscount}
             totalPaise={totalPaise}
             payTotalPaise={payTotalPaise}
             oldBalance={shop.balance}
@@ -614,6 +661,7 @@ function PaymentStep({
   money,
   lines,
   unitLabel,
+  onDiscount,
   totalPaise,
   payTotalPaise,
   oldBalance,
@@ -640,8 +688,10 @@ function PaymentStep({
 }: {
   b: B;
   money: (v: string) => string;
-  lines: { product: BillProduct; quantity: number }[];
+  lines: Line[];
   unitLabel: (p: BillProduct) => string | null;
+  /** null removes the line's discount; otherwise opens it / changes its type or number. */
+  onDiscount: (productId: string, patch: Partial<LineDiscount> | null) => void;
   totalPaise: bigint;
   /** Bill total plus the old balance being collected (= totalPaise without it). */
   payTotalPaise: bigint;
@@ -683,24 +733,16 @@ function PaymentStep({
 
   return (
     <section aria-labelledby="bill-payment-title" className="flex flex-col gap-5">
-      {/* Bill summary */}
+      {/* One card per product, each with its own discount */}
+      <ul className="flex flex-col gap-3" data-testid="bill-summary">
+        {lines.map((line) => (
+          <LineCard key={line.product.id} b={b} money={money} line={line} unit={unitLabel(line.product)} onDiscount={(v) => onDiscount(line.product.id, v)} />
+        ))}
+      </ul>
+
+      {/* Bill total */}
       <div className="rounded-2xl border border-accent-strong/60 bg-surface/80 p-4 shadow-sm">
-        <ul className="flex flex-col gap-2 text-sm" data-testid="bill-summary">
-          {lines.map(({ product, quantity }) => (
-            <li key={product.id} className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0">
-                <span className="font-medium">{product.name}</span>
-                <span className="text-muted">
-                  {" "}
-                  · {quantity}
-                  {unitLabel(product) ? ` ${unitLabel(product)!.toLowerCase()}` : ""} × {money(product.price)}
-                </span>
-              </span>
-              <span className="shrink-0 font-medium tabular-nums">{money(fromPaise(toPaise(product.price) * BigInt(quantity)))}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-3">
+        <div className="flex items-center justify-between">
           <button type="button" onClick={onEditItems} className="text-sm font-medium text-brand underline-offset-2 hover:underline">
             {b.change}
           </button>
@@ -899,6 +941,116 @@ function PaymentStep({
         </dl>
       )}
     </section>
+  );
+}
+
+/** One product on the payment screen: what it costs, and an optional discount taken off it. */
+function LineCard({
+  b,
+  money,
+  line,
+  unit,
+  onDiscount,
+}: {
+  b: B;
+  money: (v: string) => string;
+  line: Line;
+  unit: string | null;
+  onDiscount: (patch: Partial<LineDiscount> | null) => void;
+}) {
+  const uid = useId();
+  const p = b.payment;
+  const { product, quantity, discount, grossPaise, offPaise } = line;
+  const invalid = offPaise === null;
+  const off = offPaise ?? BigInt(0);
+
+  return (
+    <li className="rounded-2xl border border-accent-strong/60 bg-surface/80 p-4 shadow-sm" data-testid="bill-line">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">{product.name}</p>
+          <p className="text-sm text-muted">
+            {quantity}
+            {unit ? ` ${unit.toLowerCase()}` : ""} × {money(product.price)}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          {off > BigInt(0) && <p className="text-sm text-muted tabular-nums line-through">{money(fromPaise(grossPaise))}</p>}
+          <p className="text-lg font-semibold tabular-nums" data-testid="bill-line-total">
+            {money(fromPaise(grossPaise - off))}
+          </p>
+        </div>
+      </div>
+
+      {!discount ? (
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={() => onDiscount({})}
+            data-testid="bill-discount-add"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-brand transition hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-accent-strong"
+          >
+            <Icon name="plus" className="h-4 w-4" />
+            {p.discountAdd}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-col items-end gap-1.5" data-testid="bill-discount">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* How the discount is counted */}
+            <div role="radiogroup" aria-label={p.discountAdd} className="flex rounded-lg bg-accent/50 p-0.5" data-testid="bill-discount-type">
+              {BILL_DISCOUNT_TYPES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={discount.type === t}
+                  onClick={() => onDiscount({ type: t })}
+                  className={`h-8 rounded-md px-2.5 text-sm font-medium transition ${
+                    discount.type === t ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {p.discountTypes[t]}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <span aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted">
+                {discount.type === "percent" ? "%" : "₹"}
+              </span>
+              <input
+                id={`${uid}-discount`}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                autoFocus
+                value={discount.value}
+                onChange={(e) => onDiscount({ value: e.target.value })}
+                placeholder="0"
+                aria-label={`${p.discountAdd} (${p.discountTypes[discount.type]})`}
+                aria-invalid={invalid ? true : undefined}
+                aria-describedby={`${uid}-discount-hint`}
+                data-testid="bill-discount-amount"
+                className="h-10 w-28 rounded-lg border border-accent-strong/60 bg-surface pl-7 pr-2 text-base tabular-nums outline-none transition focus:border-foreground/60 focus:ring-2 focus:ring-accent/60 aria-invalid:border-red-600"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => onDiscount(null)}
+              aria-label={p.discountRemove}
+              title={p.discountRemove}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-accent/60 hover:text-foreground"
+            >
+              <Icon name="x" className="h-4 w-4" />
+            </button>
+          </div>
+          {/* What it comes to, so ₹ / unit and % are easy to check */}
+          <p id={`${uid}-discount-hint`} className={`text-sm ${invalid ? "text-red-700" : "text-muted"}`} role={invalid ? "alert" : undefined}>
+            {invalid ? b.errors.discount : off > BigInt(0) ? fill(p.discountOff, { amount: money(fromPaise(off)) }) : null}
+          </p>
+        </div>
+      )}
+    </li>
   );
 }
 

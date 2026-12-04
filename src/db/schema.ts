@@ -308,6 +308,8 @@ export const deliveryItems = pgTable(
     productName: text("product_name").notNull(),
     unitPrice: money("unit_price").notNull(),
     quantity: integer("quantity").notNull(),
+    /** Money taken off this line (unit price × quantity − discount = line total). */
+    discount: money("discount").notNull().default("0"),
     lineTotal: money("line_total").notNull(),
   },
   (t) => [
@@ -316,6 +318,7 @@ export const deliveryItems = pgTable(
     index("delivery_items_product_id_idx").on(t.productId),
     check("delivery_items_quantity_check", sql`${t.quantity} > 0`),
     check("delivery_items_unit_price_check", sql`${t.unitPrice} >= 0`),
+    check("delivery_items_discount_check", sql`${t.discount} >= 0`),
   ],
 );
 

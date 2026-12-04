@@ -1,0 +1,2 @@
+ALTER TABLE "delivery_items" ADD COLUMN "discount" numeric(10, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "delivery_items" ADD CONSTRAINT "delivery_items_discount_check" CHECK ("delivery_items"."discount" >= 0);

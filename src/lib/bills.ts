@@ -20,7 +20,12 @@ export type BillMoneyMethod = "cash" | "online";
 
 export type BillInput = {
   shopId: string;
-  items: { productId: string; quantity: number }[];
+  /**
+   * discountType + discount: money taken off the line ("0" = none), as typed:
+   * a rupee amount for the whole line, rupees per unit, or a percentage.
+   * Turned into rupees on the server from the database price (lineDiscountPaise).
+   */
+  items: { productId: string; quantity: number; discountType: BillDiscountType; discount: string }[];
   payType: BillPayType;
   paidHow: BillPaidHow;
   /** Money paid now, as a money string. Ignored when paidHow is "full". */
@@ -37,7 +42,11 @@ export type BillInput = {
   oldMethod: BillMoneyMethod;
 };
 
-export type BillField = "shopId" | "items" | "payType" | "paidAmount" | "oldPaid";
+/** total = ₹ off the whole line; unit = ₹ off each unit (× quantity); percent = % of the line. */
+export const BILL_DISCOUNT_TYPES = ["total", "unit", "percent"] as const;
+export type BillDiscountType = (typeof BILL_DISCOUNT_TYPES)[number];
+
+export type BillField = "shopId" | "items" | "discount" | "payType" | "paidAmount" | "oldPaid";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
@@ -49,7 +58,13 @@ export function normalizeBillInput(raw: Record<string, unknown>): BillInput {
     items: rawItems.slice(0, MAX_DELIVERY_ITEMS + 1).map((it) => {
       const o = (it ?? {}) as Record<string, unknown>;
       const q = str(String(o.quantity ?? ""));
-      return { productId: str(o.productId), quantity: /^\d{1,6}$/.test(q) ? Number(q) : NaN };
+      const dt = str(o.discountType) as BillDiscountType;
+      return {
+        productId: str(o.productId),
+        quantity: /^\d{1,6}$/.test(q) ? Number(q) : NaN,
+        discountType: (BILL_DISCOUNT_TYPES as readonly string[]).includes(dt) ? dt : "total",
+        discount: cleanMoney(o.discount) || "0",
+      };
     }),
     payType,
     // Credit always means "not paid in full".
@@ -70,11 +85,36 @@ export function validateBillShape(input: BillInput): BillField | null {
     if (!it.productId || seen.has(it.productId)) return "items";
     seen.add(it.productId);
     if (!Number.isInteger(it.quantity) || it.quantity < 1 || it.quantity > MAX_QUANTITY) return "items";
+    if (!isMoney(it.discount)) return "discount";
+    if (it.discountType === "percent" && toPaise(it.discount) > BigInt(10000)) return "discount";
   }
   if (!(BILL_PAY_TYPES as readonly string[]).includes(input.payType)) return "payType";
   if (input.paidHow === "part" && !isMoney(input.paidAmount)) return "paidAmount";
   if (!isMoney(input.oldPaid)) return "oldPaid";
   return null;
+}
+
+/**
+ * The rupees (in paise) a line's discount takes off, or null if it isn't
+ * valid. The line is price × quantity; the discount can be 0 up to all of it.
+ *   total    the amount typed, off the whole line
+ *   unit     the amount typed × quantity
+ *   percent  that % of the line (0–100), rounded to the nearest paisa
+ */
+export function lineDiscountPaise(unitPrice: string, quantity: number, type: BillDiscountType, value: string): bigint | null {
+  if (!isMoney(value)) return null;
+  const gross = toPaise(unitPrice) * BigInt(quantity);
+  // A money string has at most 2 decimals, so toPaise gives the value × 100 exactly (also for a percentage).
+  const v = toPaise(value);
+  let off: bigint;
+  if (type === "percent") {
+    if (v > BigInt(10000)) return null;
+    off = (gross * v + BigInt(5000)) / BigInt(10000);
+  } else {
+    off = type === "unit" ? v * BigInt(quantity) : v;
+  }
+  if (off < BigInt(0) || off > gross) return null;
+  return off;
 }
 
 /**
