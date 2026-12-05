@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ComponentProps, type ReactNode, type RefObject } from "react";
-import { FormError, SubmitButton, inputClass } from "@/components/form-ui";
+import { FormError, SubmitButton, inputClass, focusNextOnEnter } from "@/components/form-ui";
 
 /**
  * Popup form frame shared by the delivery, payment and stock forms (same look
@@ -64,7 +64,7 @@ export function FormDialog({
       }}
       className={`dialog-sheet m-auto w-[calc(100%-1.5rem)] ${width} overflow-hidden rounded-[1.75rem] border border-accent-strong/70 bg-background p-0 text-left text-foreground shadow-[0_40px_100px_-30px_rgba(31,58,43,0.55)] transition duration-200 ease-out starting:open:translate-y-4 starting:open:opacity-0 backdrop:bg-foreground/45 backdrop:backdrop-blur-[3px]`}
     >
-      <form method="post" onSubmit={onSubmit} noValidate className="flex max-h-[min(90dvh,820px)] flex-col">
+      <form method="post" onSubmit={onSubmit} onKeyDown={focusNextOnEnter} noValidate className="flex max-h-[min(90dvh,820px)] flex-col">
         <header className="relative flex items-start gap-3 overflow-hidden border-b border-accent-strong/50 bg-accent/40 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5">
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-accent blur-2xl" />
           <span

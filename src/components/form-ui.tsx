@@ -188,6 +188,38 @@ export function FormError({ message }: { message: string | null }) {
   );
 }
 
+/** Text-like inputs, selects and custom pickers (role="combobox") that Enter can move between. */
+function enterTargets(form: HTMLFormElement): HTMLElement[] {
+  const skip = new Set(["hidden", "submit", "button", "reset", "file", "checkbox", "radio", "image"]);
+  return Array.from(form.querySelectorAll<HTMLElement>("input, select, textarea, [role='combobox']")).filter((el) => {
+    if (el instanceof HTMLInputElement && skip.has(el.type)) return false;
+    if ((el as HTMLInputElement).disabled || (el as HTMLInputElement).readOnly) return false;
+    if (el.tabIndex < 0) return false;
+    // Hidden fields (display: none, or inside a closed section) can't take focus.
+    return el.getClientRects().length > 0;
+  });
+}
+
+/**
+ * Put on a <form> as onKeyDown: Enter in a field moves to the next field
+ * instead of submitting; Enter in the last field submits as usual. Textareas
+ * keep Enter for new lines, and a field that handles Enter itself (a picker
+ * that preventDefaults it) is left alone.
+ */
+export function focusNextOnEnter(e: React.KeyboardEvent<HTMLFormElement>) {
+  if (e.key !== "Enter" || e.defaultPrevented || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return;
+  const target = e.target as HTMLElement;
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+  const fields = enterTargets(e.currentTarget);
+  const i = fields.indexOf(target);
+  if (i === -1 || i === fields.length - 1) return;
+  e.preventDefault();
+  const next = fields[i + 1];
+  next.focus();
+  // Typing then replaces what's there, like Tab does.
+  if (next instanceof HTMLInputElement && next.value) next.select();
+}
+
 export function SubmitButton({ pending, label, pendingLabel }: { pending: boolean; label: string; pendingLabel: string }) {
   return (
     <button

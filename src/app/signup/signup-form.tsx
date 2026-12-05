@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth/client";
 import { abandonSignup, setupBusiness, type SetupResult } from "@/lib/business-setup";
 import { normalizeBusinessInput, validateBusinessInput, type BusinessField } from "@/lib/validation";
 import { authErrorMessage } from "@/lib/auth-errors";
-import { AuthShell, Field, FieldGroup, FormError, PasswordField, SubmitButton } from "@/components/form-ui";
+import { AuthShell, Field, FieldGroup, FormError, PasswordField, SubmitButton, focusNextOnEnter } from "@/components/form-ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export function SignupForm({ locale, t }: { locale: string; t: Dictionary["auth"] }) {
@@ -108,7 +108,7 @@ export function SignupForm({ locale, t }: { locale: string; t: Dictionary["auth"
       tabs={{ active: "signup", signInLabel: t.signInTab, signUpLabel: t.signUpTab }}
       backHomeLabel={t.backHome}
     >
-      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-6">
+      <form method="post" onSubmit={onSubmit} onKeyDown={focusNextOnEnter} className="flex flex-col gap-6">
         <FieldGroup legend={t.yourDetails}>
           <Field label={t.name} name="name" autoComplete="name" placeholder={t.namePlaceholder} required maxLength={100} />
           <Field

@@ -11,7 +11,7 @@ import {
   type EmployeeField,
   type EmployeeUpdateInput,
 } from "@/lib/employees";
-import { Field, FormError, PasswordField, SubmitButton } from "@/components/form-ui";
+import { Field, FormError, PasswordField, SubmitButton, focusNextOnEnter } from "@/components/form-ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 type T = Dictionary["dashboard"]["employees"];
@@ -136,7 +136,7 @@ export function AddEmployeeDialog({
         }}
         className="dialog-sheet m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-accent-strong/70 bg-background p-0 text-left text-foreground shadow-[0_24px_60px_-28px_rgba(31,58,43,0.45)] backdrop:bg-foreground/40 backdrop:backdrop-blur-sm"
       >
-        <form ref={formRef} method="post" onSubmit={onSubmit} noValidate className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 sm:p-8">
+        <form ref={formRef} method="post" onSubmit={onSubmit} onKeyDown={focusNextOnEnter} noValidate className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 sm:p-8">
           <header className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h2 id={`${uid}-title`} className="text-[1.75rem] leading-tight sm:text-3xl">

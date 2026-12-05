@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setupBusiness } from "@/lib/business-setup";
 import { normalizeBusinessInput, validateBusinessInput, type BusinessField } from "@/lib/validation";
-import { AuthShell, Field, FormError, SubmitButton } from "@/components/form-ui";
+import { AuthShell, Field, FormError, SubmitButton, focusNextOnEnter } from "@/components/form-ui";
 import { SignOutButton } from "@/app/dashboard/sign-out-button";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -65,7 +65,7 @@ export function OnboardingForm({
       subtitle={tOnboarding.subtitle}
       footer={<SignOutButton label={tOnboarding.signOut} />}
     >
-      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} onKeyDown={focusNextOnEnter} className="flex flex-col gap-4">
         <Field
           label={t.businessName}
           name="businessName"

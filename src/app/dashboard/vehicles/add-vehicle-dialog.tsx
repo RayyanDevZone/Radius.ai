@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { addVehicle, updateVehicle } from "@/lib/vehicle-actions";
 import { formatVehicleNumber, normalizeVehicleInput, validateVehicleInput, VEHICLE_TYPES, type VehicleField, type VehicleInput } from "@/lib/vehicles";
-import { FormError, SubmitButton, inputClass } from "@/components/form-ui";
+import { FormError, SubmitButton, inputClass, focusNextOnEnter } from "@/components/form-ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { TYPE_ICONS } from "./vehicle-icons";
 
@@ -120,6 +120,7 @@ export function AddVehicleDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
           ref={formRef}
           method="post"
           onSubmit={onSubmit}
+          onKeyDown={focusNextOnEnter}
           // Hide a stale error as soon as the user edits the form.
           onChange={() => fieldError && setFieldError(null)}
           noValidate

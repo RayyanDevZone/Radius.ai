@@ -5,7 +5,7 @@ import { useState } from "react";
 import { activateOrganization } from "@/lib/business-setup";
 import { signInWithIdentifier } from "@/lib/sign-in";
 import { authErrorMessage } from "@/lib/auth-errors";
-import { AuthShell, Field, FormError, PasswordField, SubmitButton } from "@/components/form-ui";
+import { AuthShell, Field, FormError, PasswordField, SubmitButton, focusNextOnEnter } from "@/components/form-ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export function LoginForm({ locale, t }: { locale: string; t: Dictionary["auth"] }) {
@@ -49,7 +49,7 @@ export function LoginForm({ locale, t }: { locale: string; t: Dictionary["auth"]
       tabs={{ active: "login", signInLabel: t.signInTab, signUpLabel: t.signUpTab }}
       backHomeLabel={t.backHome}
     >
-      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-5">
+      <form method="post" onSubmit={onSubmit} onKeyDown={focusNextOnEnter} className="flex flex-col gap-5">
         <Field
           label={t.identifier}
           name="identifier"

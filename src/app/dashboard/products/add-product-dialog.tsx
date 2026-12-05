@@ -11,7 +11,7 @@ import {
   type ProductField,
   type ProductInput,
 } from "@/lib/products";
-import { FormError, SubmitButton, inputClass } from "@/components/form-ui";
+import { FormError, SubmitButton, inputClass, focusNextOnEnter } from "@/components/form-ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 type T = Dictionary["dashboard"]["products"];
@@ -127,6 +127,7 @@ export function AddProductDialog({ t, edit, onClose }: { t: T; edit?: { id: stri
           ref={formRef}
           method="post"
           onSubmit={onSubmit}
+          onKeyDown={focusNextOnEnter}
           // Hide a stale error as soon as the user edits the form.
           onChange={() => fieldError && setFieldError(null)}
           noValidate
