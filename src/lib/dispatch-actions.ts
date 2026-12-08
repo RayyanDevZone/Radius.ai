@@ -172,15 +172,17 @@ export async function saveInward(raw: Record<string, unknown>): Promise<InwardRe
         .set({ status: "returned", returnedAt: new Date(), returnedBy: ctx.userId })
         .where(and(eq(dispatches.id, trip.id), eq(dispatches.organizationId, ctx.orgId)));
 
-      // What didn't come back leaves the stock (it may go below 0 if stock wasn't kept up to date).
+      // What didn't come back leaves the stock. Stock never goes below 0: if
+      // more was sold than was recorded, it stops at 0 (stock_quantity_check).
       const used = lines.filter((l): l is typeof l & { productId: string } => l.productId !== null && l.out - l.returned > 0);
-      if (used.length > 0) {
+      for (const l of used) {
+        const sold = l.out - l.returned;
         await tx
           .insert(stock)
-          .values(used.map((l) => ({ organizationId: ctx.orgId, storeId: ctx.storeId, productId: l.productId, quantity: -(l.out - l.returned) })))
+          .values({ organizationId: ctx.orgId, storeId: ctx.storeId, productId: l.productId, quantity: 0 })
           .onConflictDoUpdate({
             target: [stock.storeId, stock.productId],
-            set: { quantity: sql`${stock.quantity} + excluded.quantity`, updatedAt: new Date() },
+            set: { quantity: sql`greatest(${stock.quantity} - ${sold}, 0)`, updatedAt: new Date() },
           });
       }
       return { ok: true, id: trip.id, number: trip.number };

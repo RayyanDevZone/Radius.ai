@@ -1,12 +1,17 @@
+import { Suspense } from "react";
 import { getI18n } from "@/i18n/server";
 import { getPageContext } from "@/lib/auth-context";
+import { SectionSkeleton } from "../_components/section-skeleton";
 import { ExportData } from "./export-data";
 import { LanguageSetting } from "./language-setting";
 import { ThemePicker } from "./theme-picker";
 
 // The dashboard layout already redirected anyone without a session or business.
-export default async function SettingsPage() {
-  const [{ locale, t }, { role }] = await Promise.all([getI18n(), getPageContext()]);
+async function SettingsContent() {
+  // Read the language cookie first: it marks the page as request-time, so the
+  // session check after it never runs during prerendering.
+  const { locale, t } = await getI18n();
+  const { role } = await getPageContext();
   const s = t.dashboard.settings;
 
   return (
@@ -50,5 +55,13 @@ export default async function SettingsPage() {
         </section>
       )}
     </section>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<SectionSkeleton />}>
+      <SettingsContent />
+    </Suspense>
   );
 }

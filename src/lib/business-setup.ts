@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, count, eq, gt, inArray, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { auth } from "@/lib/auth/server";
 import { activeOrganizationIdOf, organizationApi } from "@/lib/auth/org-api";
+import { isSuperAdmin } from "@/lib/admin/super-admin";
 import { db } from "@/db";
 import { employeeProfile, organizationProfile, stores } from "@/db/schema";
 import { authMember, authOrganization, authUser } from "@/db/auth-schema";
@@ -136,10 +137,12 @@ export async function abandonSignup(): Promise<{ status: "complete" | "removed" 
  * After sign-in: make one of the user's orgs the session's active org. The org
  * id is picked on the server from neon_auth.member, never sent by the client.
  */
-export async function activateOrganization(): Promise<{ next: "/dashboard" | "/onboarding" | "/login" }> {
+export async function activateOrganization(): Promise<{ next: "/dashboard" | "/onboarding" | "/login" | "/admin" }> {
   const { data: session } = await auth.getSession();
   const userId = session?.user?.id;
   if (!userId) return { next: "/login" };
+  // The platform's super admin lands on the admin console (src/lib/admin/super-admin.ts).
+  if (await isSuperAdmin(userId)) return { next: "/admin" };
 
   const memberships = await db
     .select({ orgId: authMember.organizationId })

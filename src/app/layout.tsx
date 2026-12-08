@@ -68,7 +68,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Applies the saved theme before the first paint (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">
+      {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes
+          to <body> before React loads. Ignore attribute differences on this
+          one element; children are still checked. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <ThemeSync />
         <Suspense fallback={null}>
           <RouteProgress />

@@ -135,3 +135,19 @@ numeric values as strings, so do arithmetic in SQL or with a decimal library.
 - Extra organization fields (business phone, WhatsApp, Telegram chat id) live in
   `organization_profile`, keyed by `organization_id`. Managed auth doesn't allow
   custom columns on `neon_auth.organization`.
+
+## 8. Super admin console (`/admin`)
+
+`/admin` is for the platform owner only, not for business owners. It reads
+across **all** businesses, so it's the one place the tenant rules above don't
+apply, and it has its own gate instead:
+
+- Who is a super admin is set only in the `SUPERADMIN_EMAILS` environment
+  variable (comma-separated). Unset means nobody. Create the account with
+  `SUPERADMIN_PASSWORD='…' npm run admin:create` **before** adding its email,
+  so nobody else can sign up with that address first.
+- Pages call `requireSuperAdminPage()` (404 for anyone else); every query in
+  `src/lib/admin/data.ts` and every future admin action calls
+  `requireSuperAdmin()` itself. Never import those queries outside `/admin`.
+- Log what the admin opens or does with `logAdminAction()`
+  (`admin_audit_log`). Rows are never edited or deleted.

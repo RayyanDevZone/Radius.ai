@@ -369,9 +369,9 @@ export const payments = pgTable(
 );
 
 /**
- * Stock of one product in one store. Delivering a delivery takes its items
- * out of the delivery's store (quantity may go below 0 if stock wasn't kept
- * up to date; the Stock page shows that).
+ * Stock of one product in one store. A vehicle's inward dispatch bill takes
+ * what was sold out of the store's stock. Quantity never goes below 0: if more
+ * was sold than was recorded, it stops at 0.
  *
  *   low_stock_at  show a "low stock" warning at or below this quantity.
  */
@@ -395,6 +395,7 @@ export const stock = pgTable(
   (t) => [
     primaryKey({ columns: [t.storeId, t.productId] }),
     tenantIndex("stock", t.organizationId),
+    check("stock_quantity_check", sql`${t.quantity} >= 0`),
     check("stock_low_stock_at_check", sql`${t.lowStockAt} >= 0`),
   ],
 );
@@ -464,5 +465,35 @@ export const dispatchItems = pgTable(
       "dispatch_items_quantity_returned_check",
       sql`${t.quantityReturned} is null or (${t.quantityReturned} >= 0 and ${t.quantityReturned} <= ${t.quantityOut})`,
     ),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Platform (super admin)                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What the platform's super admin did in the /admin console (viewed a
+ * business, opened the user list, …). Not a business table: it belongs to
+ * the platform, not to a tenant, so it has no organization_id. target_org_id
+ * is the business the action was about, when there was one.
+ *
+ * Written only by src/lib/admin/audit.ts; rows are never edited or deleted.
+ */
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: uuid("admin_user_id").notNull(),
+    adminEmail: text("admin_email").notNull(),
+    action: text("action").notNull(),
+    targetOrgId: uuid("target_org_id"),
+    detail: text("detail"),
+    ipAddress: text("ip_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("admin_audit_log_created_at_idx").on(t.createdAt),
+    index("admin_audit_log_target_org_id_idx").on(t.targetOrgId),
   ],
 );
