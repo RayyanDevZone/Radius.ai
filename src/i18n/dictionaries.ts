@@ -170,6 +170,17 @@ const en = {
         title: "Language",
         hint: "The language Radius uses on this device.",
       },
+      exportData: {
+        title: "Export data",
+        hint: "Download everything in your business: all stores, employees, products, inventory, shops, vehicles, bills, payments and dispatches.",
+        xlsx: "Excel workbook (.xlsx)",
+        xlsxHint: "One file, a separate sheet for each kind of record.",
+        csv: "CSV files (.zip)",
+        csvHint: "A .zip with one .csv file for each kind of record.",
+        preparing: "Preparing your file…",
+        done: "Your download has started.",
+        failed: "Couldn't export your data. Please try again.",
+      },
     },
     profile: {
       title: "Profile",
@@ -1215,6 +1226,17 @@ const hi: Dictionary = {
       language: {
         title: "भाषा",
         hint: "इस डिवाइस पर Radius किस भाषा में दिखे।",
+      },
+      exportData: {
+        title: "डेटा एक्सपोर्ट करें",
+        hint: "अपने व्यवसाय का सारा डेटा डाउनलोड करें: सभी स्टोर, कर्मचारी, उत्पाद, स्टॉक, दुकानें, वाहन, बिल, भुगतान और डिस्पैच।",
+        xlsx: "Excel वर्कबुक (.xlsx)",
+        xlsxHint: "एक फ़ाइल, हर तरह के रिकॉर्ड के लिए अलग शीट।",
+        csv: "CSV फ़ाइलें (.zip)",
+        csvHint: "एक .zip, जिसमें हर तरह के रिकॉर्ड की अलग .csv फ़ाइल।",
+        preparing: "आपकी फ़ाइल तैयार हो रही है…",
+        done: "आपका डाउनलोड शुरू हो गया है।",
+        failed: "डेटा एक्सपोर्ट नहीं हो सका। कृपया फिर से कोशिश करें।",
       },
     },
     profile: {

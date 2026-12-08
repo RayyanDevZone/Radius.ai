@@ -1,10 +1,12 @@
 import { getI18n } from "@/i18n/server";
+import { getPageContext } from "@/lib/auth-context";
+import { ExportData } from "./export-data";
 import { LanguageSetting } from "./language-setting";
 import { ThemePicker } from "./theme-picker";
 
 // The dashboard layout already redirected anyone without a session or business.
 export default async function SettingsPage() {
-  const { locale, t } = await getI18n();
+  const [{ locale, t }, { role }] = await Promise.all([getI18n(), getPageContext()]);
   const s = t.dashboard.settings;
 
   return (
@@ -35,6 +37,18 @@ export default async function SettingsPage() {
         </div>
         <LanguageSetting current={locale} label={s.language.title} />
       </section>
+
+      {role === "owner" && (
+        <section aria-labelledby="export-title" className="flex flex-col gap-4 rounded-2xl border border-accent-strong/60 bg-surface/70 p-5 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="export-title" className="text-2xl">
+              {s.exportData.title}
+            </h2>
+            <p className="text-sm text-muted">{s.exportData.hint}</p>
+          </div>
+          <ExportData labels={s.exportData} />
+        </section>
+      )}
     </section>
   );
 }
