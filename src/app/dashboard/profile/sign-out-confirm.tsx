@@ -28,6 +28,10 @@ export function SignOutConfirm({ t }: { t: Strings }) {
     try {
       await authClient.signOut();
     } finally {
+      // Close before navigating. With cacheComponents, Next keeps this page
+      // mounted (hidden) after we leave, and an open modal <dialog> would
+      // keep blocking clicks and typing on /login until a reload.
+      dialogRef.current?.close();
       router.push("/login");
       router.refresh();
     }
