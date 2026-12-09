@@ -480,6 +480,14 @@ body {
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+
+  /* Chrome only shows the text cursor over an input's inner text line, not
+     its padding, so tall inputs (h-12) mostly show an arrow. Use it on the
+     whole box. */
+  input:not(:disabled):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"]),
+  textarea:not(:disabled) {
+    cursor: text;
+  }
 }
 
 /* Hide the scrollbar but keep the element scrollable. */
